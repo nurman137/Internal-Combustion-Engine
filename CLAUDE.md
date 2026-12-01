@@ -1,0 +1,74 @@
+# ICE Lab — pedoman proyek
+
+Web pembelajaran **Internal Combustion Engine** dengan model 3D interaktif bergaya blueprint teknis.
+Pemilik proyek bekerja dengan gaya *vibe coding*: jelaskan perubahan dengan bahasa sederhana,
+kerjakan per tahap kecil, dan kirim screenshot hasil setiap tahap.
+
+## Audiens & konten
+- Mahasiswa dan umum/hobi otomotif. Materi **ringan**: intuisi dulu, rumus seperlunya.
+- Konten berlapis: penjelasan utama untuk semua orang + kotak **"Lebih dalam"** (bisa dibuka/tutup)
+  untuk istilah teknis dan rumus sederhana.
+- **Bahasa Indonesia**, tetapi **istilah teknis tetap bahasa Inggris** dan ditulis miring/ditandai,
+  mis. *connecting rod*, *top dead center (TDC)*, *air-fuel mixture*.
+- Semua teks tampilan disimpan di `src/content/id.js`, jangan ditulis langsung di kode logika.
+
+## Gaya visual: blueprint teknis
+- Token warna ada di `:root` pada `style.css` (`--bp-*`). Jangan menulis warna mentah di tempat lain.
+- Latar biru tua + grid; komponen = garis tepi putih/cyan + isi semi-transparan (bukan material realistis).
+- Warna informasi dipakai hemat: mixture biru muda, combustion oranye, exhaust abu-abu, highlight kuning.
+- Font: IBM Plex Mono (label, angka, judul) dan IBM Plex Sans (teks penjelasan).
+- Harus nyaman di HP: gutter 16 px, tanpa scroll horizontal, kontrol sentuh untuk orbit/zoom.
+
+## Teknologi
+- Vite + JavaScript biasa (tanpa framework UI) + Three.js. Hosting: GitHub Pages (`base: './'`).
+- Model 3D dibuat **prosedural** oleh `blender/build_engine.py` (modul `bpy`, Blender 5.2 LTS,
+  butuh Python 3.13). Ukuran ada di `blender/params.py`.
+- Jangan mengedit `public/models/engine.glb` secara manual — ubah skripnya lalu jalankan ulang.
+
+## Konvensi model 3D (`public/models/engine.glb`)
+- Satuan **1 unit = 1 mm**. Koordinat Three.js: Y ke atas, depan mesin menghadap **+Z**
+  (kamera default melihat dari depan). Blender (x, y, z) -> Three.js (x, z, -y).
+- Model diekspor pada **sudut crank 0° = TDC awal langkah intake**. Web hanya menambahkan gerakan
+  relatif terhadap pose ini. Semua gerakan dikendalikan oleh satu angka: sudut crank 0–720°.
+- Node `Engine` menyimpan parameter di `userData` (glTF extras): `bore`, `stroke`, `crank_radius`,
+  `conrod_length`, `pin_to_crown`, `pin_z_tdc`, `deck_z`, `valve_lift`, `valve_tilt_deg`,
+  `intake_open_start/end`, `exhaust_open_start/end`. **Pakai angka ini di web, jangan hardcode.**
+
+| Node | Pivot | Gerakan di web (θ = sudut crank, radian) |
+|---|---|---|
+| `Crankshaft` (+ anak `Flywheel`) | sumbu utama | `rotation.z = -θ` |
+| `Connecting_Rod` | big end (crank pin) | `position = (r·sinθ, r·cosθ, 0)`, `rotation.z = -asin(-r·sinθ / l)` |
+| `Piston` (+ anak `Piston_Pin`) | sumbu piston pin | `position.y = r·cosθ + √(l² − r²·sin²θ)` |
+| `Camshaft_Intake`, `Camshaft_Exhaust` | sumbu camshaft | `rotation.z = -θ/2` (fase lobe sudah benar di pose 0) |
+| `Valve_Intake`, `Valve_Exhaust` | pusat muka katup, sudah dimiringkan | `translateY(-lift)` (sumbu lokal) |
+| `Valve_Spring_*` | dudukan pegas | `scale.y = (rest_length − lift) / rest_length` (`rest_length` di userData) |
+| `Combustion_Gas` | bidang deck | `scale.y = deck_z − (pinY + pin_to_crown)` |
+| `Combustion_Gas_Dome`, `Spark_Plug`, `Cylinder_Block`, `Cylinder_Head`, `Intake_Port`, `Exhaust_Port`, `Timing_Belt` | — | statis |
+
+- `lift` katup (disederhanakan): `valve_lift · sin(π·(θ° − start)/(end − start))` di dalam jendela buka,
+  selain itu 0. Busi menyala sesaat di sekitar 360° (akhir *compression*).
+- Fungsi `pose()` di `build_engine.py` adalah referensi kinematika yang sama (dalam koordinat Blender).
+
+## Struktur folder
+```
+blender/        skrip pembuat model + params
+public/models/  engine.glb (hasil skrip)
+docs/previews/  render pratinjau dari Blender
+src/            kode web (main.js, scene.js, blueprint.js, kinematics.js, cycle.js, ui.js, content/id.js)
+index.html, style.css, vite.config.js
+```
+
+## Perintah
+- `npm run dev` — server lokal
+- `npm run build` — build ke `dist/`
+- `npm run model` — buat ulang GLB; `npm run model -- --preview` juga merender `docs/previews/*.png`
+
+## Tahapan MVP
+1. ✅ Setup proyek (Vite, Three.js, halaman blueprint)
+2. ✅ Skrip Blender → `engine.glb` + pratinjau
+3. Muat model di web + kontrol orbit
+4. Kinematika & animasi
+5. Efek gas & busi
+6. UI: kontrol, panel penjelasan, label komponen
+7. Gaya blueprint final + mobile
+8. Deploy ke GitHub Pages
