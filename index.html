@@ -34,20 +34,31 @@
         </div>
       </header>
 
-      <main class="viewport" id="viewport">
-        <canvas id="scene"></canvas>
-        <div class="viewport__note" id="status" role="status"></div>
-      </main>
+      <div class="workspace">
+        <main class="viewport" id="viewport">
+          <canvas id="scene"></canvas>
+          <svg class="callout-lines" id="callout-lines" aria-hidden="true"></svg>
+          <div class="callouts" id="callouts"></div>
+          <div class="view-tools" id="view-tools" role="group">
+            <button type="button" class="chip" id="toggle-labels" aria-pressed="true"></button>
+            <button type="button" class="chip" id="toggle-belt" aria-pressed="true"></button>
+            <button type="button" class="chip" id="toggle-housing" aria-pressed="true"></button>
+            <button type="button" class="chip" id="reset-view"></button>
+          </div>
+          <div class="viewport__note" id="status" role="status"></div>
+        </main>
 
-      <!-- Kontrol sementara (tahap 4); diperluas pada tahap 6 -->
+        <aside class="panel" id="panel" aria-live="polite"></aside>
+      </div>
+
       <footer class="controls">
-        <button type="button" class="btn" id="play" aria-pressed="true">Jeda</button>
-        <label class="controls__angle">
-          <span class="label">Sudut crank</span>
+        <button type="button" class="btn btn--primary" id="play" aria-pressed="true"></button>
+        <div class="timeline">
+          <div class="cycle-strip" id="cycle-strip" role="group"></div>
           <input type="range" id="angle" min="0" max="719" step="1" value="0" />
-        </label>
+        </div>
         <output class="controls__readout" id="angle-value">000°</output>
-        <output class="controls__stroke" id="stroke"></output>
+        <div class="speed" id="speed" role="group"></div>
       </footer>
     </div>
     <script type="module" src="/src/main.js"></script>

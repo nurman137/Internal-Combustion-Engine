@@ -44,15 +44,32 @@ export function createScene(canvas) {
   new ResizeObserver(resize).observe(canvas);
   resize();
 
+  // Posisi kamera awal, dipakai tombol "Reset kamera" (transisi halus)
+  const home = { pos: camera.position.clone(), target: controls.target.clone() };
+  let fly = null;
+  function resetView() {
+    fly = { t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone() };
+  }
+  function stepFly(dt) {
+    if (!fly) return;
+    fly.t = Math.min(1, fly.t + dt / 0.7);
+    const e = 1 - (1 - fly.t) ** 3;
+    camera.position.lerpVectors(fly.fromPos, home.pos, e);
+    controls.target.lerpVectors(fly.fromTarget, home.target, e);
+    if (fly.t >= 1) fly = null;
+  }
+  controls.addEventListener('start', () => { fly = null; });
+
   function start(onFrame) {
     const clock = new THREE.Clock();
     renderer.setAnimationLoop(() => {
       const dt = Math.min(clock.getDelta(), 0.1);
-      onFrame(dt);
+      stepFly(dt);
       controls.update();
+      onFrame(dt);
       renderer.render(scene, camera);
     });
   }
 
-  return { renderer, scene, camera, controls, start };
+  return { renderer, scene, camera, controls, start, resetView };
 }

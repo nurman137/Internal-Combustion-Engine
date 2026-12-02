@@ -192,6 +192,8 @@ export function createEffects(engine, parts) {
     const vmax = params.valve_lift;
     intake.update(dDeg * FLOW_PER_DEG * (k.intakeLift / vmax), k.intakeLift / vmax);
     exhaust.update(dDeg * FLOW_PER_DEG * (k.exhaustLift / vmax), k.exhaustLift / vmax);
+
+    return { spark: s, flame: g };
   }
 
   return { update };

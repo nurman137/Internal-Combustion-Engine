@@ -86,3 +86,51 @@ export function applyBlueprintStyle(root) {
   }
   return parts;
 }
+
+/**
+ * Sorotan komponen. `mode` per mesh: 'select' (isi + garis kuning), 'hover' (garis kuning), atau null.
+ * Volume gas dilewati karena warnanya diatur oleh efek siklus.
+ */
+export function createHighlighter(parts) {
+  const hl = cssColor('--bp-highlight').color;
+  const base = new Map();
+  for (const [name, p] of parts) {
+    if (p.kind === 'gas') continue;
+    base.set(name, {
+      fill: p.fill.color.clone(),
+      fillOpacity: p.fill.opacity,
+      edge: p.edges.material.color.clone(),
+      edgeOpacity: p.edges.material.opacity,
+    });
+  }
+
+  function apply(name, mode) {
+    const p = parts.get(name);
+    const b = base.get(name);
+    if (!p || !b) return;
+    p.fill.color.copy(b.fill);
+    p.fill.opacity = b.fillOpacity;
+    p.edges.material.color.copy(b.edge);
+    p.edges.material.opacity = b.edgeOpacity;
+    if (mode === 'select') {
+      p.fill.color.lerp(hl, p.kind === 'housing' ? 1 : 0.35);
+      if (p.kind === 'housing') p.fill.opacity = Math.max(b.fillOpacity, 0.12);
+      p.edges.material.color.copy(hl);
+      p.edges.material.opacity = 1;
+    } else if (mode === 'hover') {
+      p.edges.material.color.copy(hl);
+      p.edges.material.opacity = 1;
+    }
+  }
+
+  let current = { select: [], hover: [] };
+  return {
+    /** select/hover = daftar nama mesh */
+    set(select = [], hover = []) {
+      for (const n of [...current.select, ...current.hover]) apply(n, null);
+      for (const n of hover) apply(n, 'hover');
+      for (const n of select) apply(n, 'select');
+      current = { select, hover };
+    },
+  };
+}

@@ -22,7 +22,8 @@ PIN_RADIUS = 5.0
 
 # Posisi Z sumbu pin saat TDC = r + l
 PIN_Z_TDC = CRANK_RADIUS + CONROD_LENGTH
-DECK_Z = PIN_Z_TDC + PIN_TO_CROWN + 1.0   # permukaan atas blok (celah 1 mm di TDC)
+TDC_CLEARANCE = 3.0         # celah crown piston ke deck saat TDC (menentukan compression ratio)
+DECK_Z = PIN_Z_TDC + PIN_TO_CROWN + TDC_CLEARANCE   # permukaan atas blok
 
 # --- Kepala silinder & ruang bakar ------------------------------------------
 HEAD_HEIGHT = 32.0

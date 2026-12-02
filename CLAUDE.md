@@ -53,6 +53,10 @@ kerjakan per tahap kecil, dan kirim screenshot hasil setiap tahap.
   *spark advance*). Gas: mixture (intake/compression) -> combustion (mulai 354°) -> exhaust (memudar 380–540°).
 - `Intake_Port`/`Exhaust_Port` membawa `flow_path` (titik x,y,z berurutan searah aliran, koordinat Three.js)
   dan `flow_radius` di userData untuk partikel aliran gas.
+- Komponen yang bisa diklik didefinisikan di `TEXT.parts` (`content/id.js`); `meshes` = nama node GLB.
+  Jangkar label di `labels.js` memakai pecahan bounding box node (tanpa koordinat mentah).
+- `Engine` juga menyimpan `displacement_cc`, `clearance_cc`, `compression_ratio` (dihitung di Python)
+  untuk teks "Lebih dalam".
 - Fungsi `pose()` di `build_engine.py` adalah referensi kinematika yang sama (dalam koordinat Blender).
 
 ## Struktur folder
@@ -64,7 +68,8 @@ src/            kode web:
                   main.js (alur utama), scene.js (kamera/orbit), engine.js (muat GLB + pose),
                   blueprint.js (gaya garis tepi, baca token CSS), kinematics.js (rumus gerak),
                   cycle.js (4 langkah), effects.js (warna gas, busi, partikel aliran),
-                  content/id.js (teks); ui.js menyusul di tahap 6
+                  ui.js (kontrol + panel penjelasan), labels.js (label anotasi + garis penunjuk),
+                  picking.js (klik/hover komponen), content/id.js (semua teks: langkah & komponen)
 index.html, style.css, vite.config.js
 ```
 
@@ -80,6 +85,6 @@ index.html, style.css, vite.config.js
 3. ✅ Muat model di web + kontrol orbit
 4. ✅ Kinematika & animasi (kontrol sementara: play/pause + slider sudut)
 5. ✅ Efek gas & busi
-6. UI: kontrol, panel penjelasan, label komponen
+6. ✅ UI: kontrol, panel penjelasan, label komponen
 7. Gaya blueprint final + mobile
 8. ✅ Deploy ke GitHub Pages (dimajukan; otomatis via `.github/workflows/deploy.yml` setiap push ke `main`)

@@ -237,6 +237,12 @@ DOME_R = (R_BORE ** 2 + P.DOME_HEIGHT ** 2) / (2 * P.DOME_HEIGHT)
 DOME_CZ = P.DECK_Z + P.DOME_HEIGHT - DOME_R
 
 
+# Volume (cc) untuk materi "Lebih dalam": displacement & clearance volume (celah TDC + kubah)
+DISPLACEMENT_CC = math.pi / 4 * P.BORE ** 2 * P.STROKE / 1000
+CLEARANCE_CC = (math.pi * R_BORE ** 2 * P.TDC_CLEARANCE
+                + math.pi * P.DOME_HEIGHT ** 2 * (3 * DOME_R - P.DOME_HEIGHT) / 3) / 1000
+
+
 def dome_z(x, y=0.0):
     return DOME_CZ + math.sqrt(DOME_R ** 2 - x * x - y * y)
 
@@ -536,6 +542,8 @@ def build():
         "crank_radius": P.CRANK_RADIUS, "conrod_length": P.CONROD_LENGTH,
         "pin_to_crown": P.PIN_TO_CROWN, "pin_z_tdc": P.PIN_Z_TDC, "deck_z": P.DECK_Z,
         "valve_lift": P.VALVE_LIFT, "valve_tilt_deg": P.VALVE_TILT_DEG,
+        "displacement_cc": DISPLACEMENT_CC, "clearance_cc": CLEARANCE_CC,
+        "compression_ratio": (DISPLACEMENT_CC + CLEARANCE_CC) / CLEARANCE_CC,
         "intake_open_start": P.INTAKE_OPEN_DEG[0], "intake_open_end": P.INTAKE_OPEN_DEG[1],
         "exhaust_open_start": P.EXHAUST_OPEN_DEG[0], "exhaust_open_end": P.EXHAUST_OPEN_DEG[1],
     }.items():
