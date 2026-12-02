@@ -65,7 +65,22 @@ kerjakan per tahap kecil, dan kirim screenshot hasil setiap tahap.
   untuk teks "Lebih dalam".
 - Fungsi `pose()` di `build_engine.py` adalah referensi kinematika yang sama (dalam koordinat Blender).
 
-## Struktur folder
+## Mesin mobil inline-4 (`public/models/engine_car.glb`) — sedang dikerjakan
+- Dibuat `blender/build_car_engine.py` + `blender/params_car.py`; utilitas geometri bersama di `blender/geom.py`.
+  1.497 cc, bore 75 × stroke 84,7, CR 10,5 : 1, DOHC 16 katup, port injection, timing chain, coil-on-plug.
+- Silinder 1 paling depan (sisi timing chain). Komponen per silinder berakhiran `_1.._4`
+  (`Piston_i`, `Piston_Pin_i`, `Connecting_Rod_i`, `Spark_Plug_i`, `Ignition_Coil_i`, `Injector_i`,
+  `Combustion_Gas_i`, `Combustion_Gas_Dome_i`); katup kembar berakhiran a/b: `Valve_Intake_1a`, `Valve_Spring_Exhaust_3b`.
+- Bersama: `Crankshaft` (+`Flywheel`), `Camshaft_Intake/Exhaust` (satu poros untuk 4 silinder, 8 lobe),
+  `Timing_Chain`, `Chain_Guide`, `Cylinder_Block`, `Cylinder_Head`, `Intake_Manifold`, `Throttle_Body`,
+  `Throttle_Plate`, `Fuel_Rail`, `Exhaust_Manifold`.
+- Firing order 1-3-4-2. `Engine.userData.cyl_offsets` = [0, 540, 180, 360]: sudut crank saat silinder i di TDC
+  awal intake. Silinder i memakai rumus yang sama dengan sudut lokal **φᵢ = θ − offsetᵢ** (piston, conrod, katup,
+  gas, busi). Crankshaft & camshaft tetap memakai θ global. `cyl_positions` = koordinat Z Three.js tiap silinder.
+- Jalur partikel: empty `Intake_Flow_i` / `Exhaust_Flow_i` (userData `flow_path`, `flow_radius`).
+  Injektor: userData `spray_tip`, `spray_dir` (koordinat Three.js).
+
+
 ```
 blender/        skrip pembuat model + params
 public/models/  engine.glb (hasil skrip)
@@ -83,7 +98,7 @@ index.html, style.css, vite.config.js
 - `npm run dev` — server lokal
 - `npm run build` — build ke `dist/`
 - Web online: https://nurman137.github.io/Internal-Combustion-Engine/
-- `npm run model` — buat ulang GLB (Blender + kompresi; butuh `python3` dengan modul `bpy`)
+- `npm run model` / `npm run model:car` — buat ulang GLB motor / mobil (Blender + kompresi; butuh `python3` dengan `bpy`)
 - `python blender/build_engine.py --preview` merender `docs/previews/*.png`; lalu `npm run model:compress`
 
 ## Tahapan MVP

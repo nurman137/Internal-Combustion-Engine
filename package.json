@@ -7,8 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "model": "python3 blender/build_engine.py && node scripts/compress-model.mjs",
-    "model:compress": "node scripts/compress-model.mjs"
+    "model": "python3 blender/build_engine.py && node scripts/compress-model.mjs motor",
+    "model:compress": "node scripts/compress-model.mjs",
+    "model:car": "python3 blender/build_car_engine.py && node scripts/compress-model.mjs car"
   },
   "dependencies": {
     "three": "^0.187.0"
