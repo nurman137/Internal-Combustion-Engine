@@ -11,10 +11,18 @@ import { TEXT } from './content/id.js';
 
 const DEG_PER_SECOND = 180; // kecepatan 1× = 1 siklus (720°) per 4 detik
 const DEFAULT_SPEED = 0.5;
-const MOBILE = window.matchMedia('(max-width: 820px)');
+// Layar sempit atau pendek (HP tegak/mendatar): label dimatikan dulu agar model tidak tertutup
+const MOBILE = window.matchMedia('(max-width: 820px), (max-height: 520px)');
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const canvas = document.getElementById('scene');
 const statusEl = document.getElementById('status');
+const loader = {
+  el: document.getElementById('loader'),
+  title: document.getElementById('loader-title'),
+  fill: document.getElementById('loader-fill'),
+  pct: document.getElementById('loader-pct'),
+};
 const { scene, camera, controls, start, resetView } = createScene(canvas);
 
 const state = {
@@ -84,8 +92,17 @@ state.ui = createUI({
   onReset: resetView,
   onSelect: select,
 });
-setPlaying(true);
+// Hormati pengaturan "kurangi gerakan" di perangkat: mulai dalam keadaan jeda
+setPlaying(!REDUCED_MOTION.matches);
 statusEl.textContent = TEXT.status.loading;
+loader.title.textContent = TEXT.loader.title;
+
+function setLoadProgress(pct) {
+  loader.fill.style.width = `${pct}%`;
+  loader.pct.textContent = `${pct}%`;
+  statusEl.textContent = TEXT.status.loadingPct(pct);
+  if (pct >= 100) loader.title.textContent = TEXT.loader.decoding; // dekompresi Draco + menyiapkan gaya
+}
 
 // Keyboard: spasi = putar/jeda, panah kiri/kanan = geser 5°
 window.addEventListener('keydown', (e) => {
@@ -100,7 +117,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-loadEngine((pct) => (statusEl.textContent = TEXT.status.loadingPct(pct)))
+loadEngine(setLoadProgress)
   .then((engine) => {
     const parts = applyBlueprintStyle(engine.root);
     state.effects = createEffects(engine, parts);
@@ -138,11 +155,15 @@ loadEngine((pct) => (statusEl.textContent = TEXT.status.loadingPct(pct)))
     });
 
     window.__ice = { state, engine, camera, controls }; // untuk debugging di konsol browser
+    setLoadProgress(100);
     statusEl.textContent = TEXT.status.ready;
+    loader.el.classList.add('is-done');
   })
   .catch((err) => {
     console.error(err);
     statusEl.textContent = TEXT.status.error;
+    loader.el.classList.add('is-error');
+    loader.title.textContent = TEXT.loader.error;
   });
 
 start((dt) => {

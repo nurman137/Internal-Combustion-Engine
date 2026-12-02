@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader, DRACO_GLTF_CONFIG } from 'three/addons/loaders/DRACOLoader.js';
 import { createKinematics } from './kinematics.js';
 
 const MODEL_URL = `${import.meta.env.BASE_URL}models/engine.glb`;
@@ -13,7 +14,9 @@ const REQUIRED = [
 ];
 
 export async function loadEngine(onProgress) {
-  const gltf = await new GLTFLoader().loadAsync(MODEL_URL, (e) => {
+  // engine.glb dikompres Draco (scripts/compress-model.mjs); dekoder ikut dikemas Vite dari paket three
+  const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG));
+  const gltf = await loader.loadAsync(MODEL_URL, (e) => {
     if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100));
   });
   const root = gltf.scene;

@@ -20,12 +20,18 @@ kerjakan per tahap kecil, dan kirim screenshot hasil setiap tahap.
 - Warna 3D dibaca dari token CSS lewat `cssColor()` di `blueprint.js` (mendukung hex, #rrggbbaa, rgba —
   build Vite meringkas rgba() menjadi #rrggbbaa).
 - Harus nyaman di HP: gutter 16 px, tanpa scroll horizontal, kontrol sentuh untuk orbit/zoom.
+  Breakpoint: `max-width: 820px` (HP/tablet tegak, panel di bawah), `max-height: 520px` (HP mendatar).
 
 ## Teknologi
 - Vite + JavaScript biasa (tanpa framework UI) + Three.js. Hosting: GitHub Pages (`base: './'`).
 - Model 3D dibuat **prosedural** oleh `blender/build_engine.py` (modul `bpy`, Blender 5.2 LTS,
   butuh Python 3.13). Ukuran ada di `blender/params.py`.
 - Jangan mengedit `public/models/engine.glb` secara manual — ubah skripnya lalu jalankan ulang.
+- Alur model: Blender mengekspor `blender/build/engine.raw.glb` (tidak di-commit) ->
+  `scripts/compress-model.mjs` (glTF-Transform: dedup + weld + **Draco**) -> `public/models/engine.glb` (±160 KB).
+  Kompresi **tidak boleh** mengubah nama node, hierarki, transform, atau extras (skrip memeriksa nama node).
+  Jangan pakai `quantize`/`meshopt`/`prune`/`join`/`flatten` — itu mengubah transform/node yang dipakai animasi.
+- Dekoder Draco: `DRACO_GLTF_CONFIG` dari `three/addons/loaders/DRACOLoader.js` (ikut dikemas Vite).
 
 ## Konvensi model 3D (`public/models/engine.glb`)
 - Satuan **1 unit = 1 mm**. Koordinat Three.js: Y ke atas, depan mesin menghadap **+Z**
@@ -77,7 +83,8 @@ index.html, style.css, vite.config.js
 - `npm run dev` — server lokal
 - `npm run build` — build ke `dist/`
 - Web online: https://nurman137.github.io/Internal-Combustion-Engine/
-- `npm run model` — buat ulang GLB; `npm run model -- --preview` juga merender `docs/previews/*.png`
+- `npm run model` — buat ulang GLB (Blender + kompresi; butuh `python3` dengan modul `bpy`)
+- `python blender/build_engine.py --preview` merender `docs/previews/*.png`; lalu `npm run model:compress`
 
 ## Tahapan MVP
 1. ✅ Setup proyek (Vite, Three.js, halaman blueprint)
@@ -86,5 +93,6 @@ index.html, style.css, vite.config.js
 4. ✅ Kinematika & animasi (kontrol sementara: play/pause + slider sudut)
 5. ✅ Efek gas & busi
 6. ✅ UI: kontrol, panel penjelasan, label komponen
-7. Gaya blueprint final + mobile
+7. ✅ Finishing: model Draco (1,2 MB -> 160 KB), smooth shading, layar memuat, favicon,
+   reduced-motion, layout HP mendatar, uji 7 ukuran layar
 8. ✅ Deploy ke GitHub Pages (dimajukan; otomatis via `.github/workflows/deploy.yml` setiap push ke `main`)

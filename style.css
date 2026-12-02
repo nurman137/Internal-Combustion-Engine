@@ -173,6 +173,101 @@ body {
   gap: var(--gutter);
 }
 
+/* ---- Layar memuat --------------------------------------------------------- */
+.loader {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bp-paper);
+  z-index: 3;
+  transition: opacity 0.5s ease, visibility 0.5s;
+}
+
+.loader.is-done {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.loader__box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(280px, 80%);
+  padding: 20px;
+  border: var(--border);
+  outline: 1px solid var(--bp-line-dim);
+  outline-offset: 4px;
+  background: var(--bp-panel);
+}
+
+.loader__crank {
+  width: 72px;
+  height: 72px;
+  fill: var(--bp-line);
+  stroke: var(--bp-cyan);
+  stroke-width: 1.5;
+}
+
+.loader__path {
+  fill: none;
+  stroke: var(--bp-line-dim);
+  stroke-dasharray: 3 4;
+}
+
+.loader__arm {
+  transform-origin: 40px 40px;
+  animation: loader-spin 1.6s linear infinite;
+}
+
+@keyframes loader-spin {
+  to { transform: rotate(360deg); }
+}
+
+.loader__title {
+  margin: 0;
+  font: 500 0.75rem var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.loader__bar {
+  width: 100%;
+  height: 4px;
+  border: 1px solid var(--bp-line-dim);
+}
+
+.loader__bar span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--bp-highlight);
+  transition: width 0.2s;
+}
+
+.loader__pct {
+  font: 500 0.8rem var(--font-mono);
+  color: var(--bp-highlight);
+}
+
+.loader.is-error .loader__arm {
+  animation: none;
+}
+
+.loader.is-error .loader__title {
+  color: var(--bp-combustion);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader__arm {
+    animation-duration: 6s;
+  }
+}
+
 /* ---- Label anotasi (callout) ------------------------------------------- */
 .callout-lines {
   position: absolute;
@@ -591,5 +686,43 @@ body {
   .view-tools .chip {
     padding: 4px 6px;
     font-size: 0.62rem;
+  }
+}
+
+/* ---- HP mendatar / layar pendek -------------------------------------------- */
+@media (max-height: 520px) and (min-width: 600px) {
+  #app {
+    padding: 8px;
+    gap: 8px;
+  }
+  .title-block {
+    display: none;
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 8px;
+  }
+  .viewport {
+    height: auto;
+    min-height: 0;
+  }
+  .panel {
+    padding: 10px 12px;
+    font-size: 0.88rem;
+  }
+  .panel__title {
+    font-size: 1.1rem;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+  }
+  .controls {
+    padding: 6px 10px;
+    gap: 8px 12px;
+  }
+  .cycle-strip__name {
+    display: none;
+  }
+  .viewport__note {
+    display: none;
   }
 }

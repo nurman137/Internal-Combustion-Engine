@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Belajar cara kerja Internal Combustion Engine (mesin pembakaran dalam) lewat model 3D interaktif." />
     <title>ICE Lab — Mesin Pembakaran Dalam</title>
+    <meta name="theme-color" content="#0b2545" />
+    <meta property="og:title" content="ICE Lab — Mesin Pembakaran Dalam" />
+    <meta property="og:description" content="Belajar cara kerja mesin 4-tak lewat model 3D interaktif bergaya blueprint." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -46,6 +51,21 @@
             <button type="button" class="chip" id="reset-view"></button>
           </div>
           <div class="viewport__note" id="status" role="status"></div>
+          <div class="loader" id="loader">
+            <div class="loader__box">
+              <svg class="loader__crank" viewBox="0 0 80 80" aria-hidden="true">
+                <circle cx="40" cy="40" r="30" class="loader__path" />
+                <circle cx="40" cy="40" r="3" />
+                <g class="loader__arm">
+                  <line x1="40" y1="40" x2="40" y2="10" />
+                  <circle cx="40" cy="10" r="4" />
+                </g>
+              </svg>
+              <p class="loader__title" id="loader-title"></p>
+              <div class="loader__bar"><span id="loader-fill"></span></div>
+              <output class="loader__pct" id="loader-pct">0%</output>
+            </div>
+          </div>
         </main>
 
         <aside class="panel" id="panel" aria-live="polite"></aside>

@@ -23,7 +23,8 @@ sys.path.insert(0, HERE)
 import params as P  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
-GLB_PATH = os.path.join(ROOT, "public", "models", "engine.glb")
+# Ekspor mentah; scripts/compress-model.mjs mengompresnya ke public/models/engine.glb
+GLB_PATH = os.path.join(HERE, "build", "engine.raw.glb")
 PREVIEW_DIR = os.path.join(ROOT, "docs", "previews")
 
 SEG = 48  # jumlah segmen lingkaran
@@ -525,7 +526,9 @@ def build():
                   (s_in, "crank"), (s_ex, "crank"), (cam_in, "cam"), (cam_ex, "cam"), (belt, "belt"),
                   (plug, "plug"), (gas, "gas"), (gas_dome, "gas")] + [(p, "port") for p in ports]:
         assign(ob, mats[m])
-        ob.data.polygons.foreach_set("use_smooth", [False] * len(ob.data.polygons))
+        # Halus di permukaan lengkung, tajam di sudut > 30 deg: tampilan lebih bersih dan
+        # verteks bisa dipakai bersama (file lebih kecil dibanding flat shading)
+        ob.data.set_sharp_from_angle(angle=math.radians(30))
 
     bpy.context.view_layer.update()
     for ob in [block, head, crank, rod, piston, v_in, v_ex, s_in, s_ex, cam_in, cam_ex,

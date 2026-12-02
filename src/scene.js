@@ -6,7 +6,9 @@ import { cssColor } from './blueprint.js';
 
 export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Layar sentuh (HP/tablet) dibatasi 1,5× agar GPU tidak terlalu berat; desktop sampai 2×
+  const touch = window.matchMedia('(pointer: coarse)').matches;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, touch ? 1.5 : 2));
 
   const scene = new THREE.Scene();
 

@@ -13,6 +13,12 @@ export const TEXT = {
     error: 'Model gagal dimuat. Coba muat ulang halaman.',
   },
 
+  loader: {
+    title: 'Menyiapkan gambar mesin',
+    decoding: 'Merakit komponen…',
+    error: 'Model gagal dimuat. Periksa koneksi lalu muat ulang halaman.',
+  },
+
   controls: {
     play: 'Putar',
     pause: 'Jeda',

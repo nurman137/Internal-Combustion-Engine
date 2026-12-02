@@ -36,7 +36,12 @@ python3.13 -m venv .venv-blender
 .venv-blender/bin/python blender/build_engine.py --preview
 ```
 
-Opsi `--preview` juga merender gambar pratinjau ke `docs/previews/`.
+```bash
+npm run model:compress
+```
+
+Skrip Blender mengekspor model mentah ke `blender/build/`, lalu `model:compress` mengompresnya
+dengan Draco ke `public/models/engine.glb`. Opsi `--preview` juga merender gambar pratinjau ke `docs/previews/`.
 
 ## Deploy
 
