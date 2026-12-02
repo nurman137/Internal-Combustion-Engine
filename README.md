@@ -3,6 +3,8 @@
 Web pembelajaran cara kerja **mesin pembakaran dalam** (*internal combustion engine*) dengan model 3D
 interaktif bergaya blueprint teknis. Untuk mahasiswa dan pembaca umum.
 
+**Web:** https://nurman137.github.io/Internal-Combustion-Engine/
+
 ![Pratinjau model](docs/previews/preview_assembled.png)
 
 ## Menjalankan web
@@ -35,3 +37,8 @@ python3.13 -m venv .venv-blender
 ```
 
 Opsi `--preview` juga merender gambar pratinjau ke `docs/previews/`.
+
+## Deploy
+
+Setiap push ke branch `main` otomatis membangun dan menerbitkan web ke GitHub Pages
+(`.github/workflows/deploy.yml`). Pengaturan sekali saja: **Settings → Pages → Source: GitHub Actions**.

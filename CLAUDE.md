@@ -66,6 +66,7 @@ index.html, style.css, vite.config.js
 ## Perintah
 - `npm run dev` — server lokal
 - `npm run build` — build ke `dist/`
+- Web online: https://nurman137.github.io/Internal-Combustion-Engine/
 - `npm run model` — buat ulang GLB; `npm run model -- --preview` juga merender `docs/previews/*.png`
 
 ## Tahapan MVP
@@ -76,4 +77,4 @@ index.html, style.css, vite.config.js
 5. Efek gas & busi
 6. UI: kontrol, panel penjelasan, label komponen
 7. Gaya blueprint final + mobile
-8. Deploy ke GitHub Pages
+8. ✅ Deploy ke GitHub Pages (dimajukan; otomatis via `.github/workflows/deploy.yml` setiap push ke `main`)
