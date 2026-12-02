@@ -3,6 +3,7 @@
 import { createScene } from './scene.js';
 import { applyBlueprintStyle } from './blueprint.js';
 import { loadEngine } from './engine.js';
+import { createEffects } from './effects.js';
 import { strokeAt } from './cycle.js';
 import { TEXT } from './content/id.js';
 
@@ -15,13 +16,17 @@ const angleInput = document.getElementById('angle');
 const angleOut = document.getElementById('angle-value');
 const strokeOut = document.getElementById('stroke');
 
-const { scene, start } = createScene(canvas);
+const { scene, camera, controls, start } = createScene(canvas);
 
-const state = { angle: 0, playing: true, engine: null };
+const state = { angle: 0, lastAngle: 0, playing: true, engine: null, effects: null };
 
 function render() {
   if (!state.engine) return;
   const k = state.engine.setAngle(state.angle);
+  // Perubahan sudut sejak frame lalu, dibungkus ke rentang -360..360 (aman saat lewat 720 -> 0)
+  const dDeg = ((state.angle - state.lastAngle + 1080) % 720) - 360;
+  state.lastAngle = state.angle;
+  state.effects.update(k, dDeg);
   const s = TEXT.strokes[strokeAt(k.deg).key];
   angleInput.value = Math.round(k.deg);
   angleOut.textContent = `${String(Math.round(k.deg)).padStart(3, '0')}°`;
@@ -46,10 +51,11 @@ statusEl.textContent = TEXT.status.loading;
 
 loadEngine((pct) => (statusEl.textContent = TEXT.status.loadingPct(pct)))
   .then((engine) => {
-    applyBlueprintStyle(engine.root);
+    const parts = applyBlueprintStyle(engine.root);
+    state.effects = createEffects(engine, parts);
     scene.add(engine.root);
     state.engine = engine;
-    window.__ice = { state, engine }; // untuk debugging di konsol browser
+    window.__ice = { state, engine, camera, controls }; // untuk debugging di konsol browser
     statusEl.textContent = TEXT.status.ready;
     render();
   })

@@ -458,6 +458,13 @@ def build_ports():
         p1 = bend + dirv * ((78 - abs(bend.x)) / abs(dirv.x))
         ob = cyl(name, r + 1.6, p0, p1)
         subtract(ob, cyl("tmp", r, p0 - dirv, p1 + dirv))
+        # Jalur aliran gas untuk partikel di web, searah aliran, sudah dalam koordinat Three.js.
+        # intake: ujung pipa -> belokan -> katup -> masuk silinder; exhaust: kebalikannya.
+        path = [p1, p0, bend, seat + 2 * d, seat - 10 * d]
+        if side > 0:
+            path = list(reversed(path))
+        ob["flow_path"] = [c for v in path for c in (v.x, v.z, -v.y)]
+        ob["flow_radius"] = r - 1.5
         objs.append(ob)
     return objs
 

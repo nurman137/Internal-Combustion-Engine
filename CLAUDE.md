@@ -48,7 +48,11 @@ kerjakan per tahap kecil, dan kirim screenshot hasil setiap tahap.
 | `Combustion_Gas_Dome`, `Spark_Plug`, `Cylinder_Block`, `Cylinder_Head`, `Intake_Port`, `Exhaust_Port`, `Timing_Belt` | — | statis |
 
 - `lift` katup (disederhanakan): `valve_lift · sin(π·(θ° − start)/(end − start))` di dalam jendela buka,
-  selain itu 0. Busi menyala sesaat di sekitar 360° (akhir *compression*).
+  selain itu 0.
+- Efek (`src/effects.js`) dikendalikan sudut crank, bukan waktu. Busi: `SPARK` 348–364° (puncak 354°,
+  *spark advance*). Gas: mixture (intake/compression) -> combustion (mulai 354°) -> exhaust (memudar 380–540°).
+- `Intake_Port`/`Exhaust_Port` membawa `flow_path` (titik x,y,z berurutan searah aliran, koordinat Three.js)
+  dan `flow_radius` di userData untuk partikel aliran gas.
 - Fungsi `pose()` di `build_engine.py` adalah referensi kinematika yang sama (dalam koordinat Blender).
 
 ## Struktur folder
@@ -59,7 +63,8 @@ docs/previews/  render pratinjau dari Blender
 src/            kode web:
                   main.js (alur utama), scene.js (kamera/orbit), engine.js (muat GLB + pose),
                   blueprint.js (gaya garis tepi, baca token CSS), kinematics.js (rumus gerak),
-                  cycle.js (4 langkah), content/id.js (teks); ui.js menyusul di tahap 6
+                  cycle.js (4 langkah), effects.js (warna gas, busi, partikel aliran),
+                  content/id.js (teks); ui.js menyusul di tahap 6
 index.html, style.css, vite.config.js
 ```
 
@@ -74,7 +79,7 @@ index.html, style.css, vite.config.js
 2. ✅ Skrip Blender → `engine.glb` + pratinjau
 3. ✅ Muat model di web + kontrol orbit
 4. ✅ Kinematika & animasi (kontrol sementara: play/pause + slider sudut)
-5. Efek gas & busi
+5. ✅ Efek gas & busi
 6. UI: kontrol, panel penjelasan, label komponen
 7. Gaya blueprint final + mobile
 8. ✅ Deploy ke GitHub Pages (dimajukan; otomatis via `.github/workflows/deploy.yml` setiap push ke `main`)
