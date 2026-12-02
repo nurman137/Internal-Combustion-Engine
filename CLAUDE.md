@@ -17,6 +17,8 @@ kerjakan per tahap kecil, dan kirim screenshot hasil setiap tahap.
 - Latar biru tua + grid; komponen = garis tepi putih/cyan + isi semi-transparan (bukan material realistis).
 - Warna informasi dipakai hemat: mixture biru muda, combustion oranye, exhaust abu-abu, highlight kuning.
 - Font: IBM Plex Mono (label, angka, judul) dan IBM Plex Sans (teks penjelasan).
+- Warna 3D dibaca dari token CSS lewat `cssColor()` di `blueprint.js` (mendukung hex, #rrggbbaa, rgba —
+  build Vite meringkas rgba() menjadi #rrggbbaa).
 - Harus nyaman di HP: gutter 16 px, tanpa scroll horizontal, kontrol sentuh untuk orbit/zoom.
 
 ## Teknologi
@@ -54,7 +56,10 @@ kerjakan per tahap kecil, dan kirim screenshot hasil setiap tahap.
 blender/        skrip pembuat model + params
 public/models/  engine.glb (hasil skrip)
 docs/previews/  render pratinjau dari Blender
-src/            kode web (main.js, scene.js, blueprint.js, kinematics.js, cycle.js, ui.js, content/id.js)
+src/            kode web:
+                  main.js (alur utama), scene.js (kamera/orbit), engine.js (muat GLB + pose),
+                  blueprint.js (gaya garis tepi, baca token CSS), kinematics.js (rumus gerak),
+                  cycle.js (4 langkah), content/id.js (teks); ui.js menyusul di tahap 6
 index.html, style.css, vite.config.js
 ```
 
@@ -66,8 +71,8 @@ index.html, style.css, vite.config.js
 ## Tahapan MVP
 1. ✅ Setup proyek (Vite, Three.js, halaman blueprint)
 2. ✅ Skrip Blender → `engine.glb` + pratinjau
-3. Muat model di web + kontrol orbit
-4. Kinematika & animasi
+3. ✅ Muat model di web + kontrol orbit
+4. ✅ Kinematika & animasi (kontrol sementara: play/pause + slider sudut)
 5. Efek gas & busi
 6. UI: kontrol, panel penjelasan, label komponen
 7. Gaya blueprint final + mobile

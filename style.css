@@ -14,6 +14,12 @@
   --bp-line-dim: rgba(230, 241, 255, 0.55);
   --bp-cyan: #7fdbff;         /* garis tepi komponen */
 
+  /* Isi komponen 3D */
+  --bp-part-fill: #1d4677;                     /* komponen bergerak/padat */
+  --bp-housing-fill: rgba(120, 170, 230, 0.06); /* blok & kepala silinder (tembus pandang) */
+  --bp-light: #ffffff;                          /* cahaya utama scene 3D */
+  --bp-light-ground: #334466;                   /* cahaya pantul dari bawah */
+
   /* Warna informasi (dipakai hemat) */
   --bp-mixture: #6fc3ff;      /* air-fuel mixture */
   --bp-combustion: #ff8a3d;   /* combustion */
@@ -151,5 +157,74 @@ body {
   }
   .title-block__cell:nth-child(3) {
     border-left: none;
+  }
+}
+
+/* ---- Kontrol animasi --------------------------------------------------- */
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 10px 12px;
+  border: var(--border);
+  background: color-mix(in srgb, var(--bp-paper-deep) 70%, transparent);
+  font-family: var(--font-mono);
+}
+
+.btn {
+  min-width: 72px;
+  padding: 8px 14px;
+  border: 1px solid var(--bp-line);
+  background: transparent;
+  color: var(--bp-line);
+  font: 500 0.8rem var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.btn:hover,
+.btn:focus-visible {
+  background: var(--bp-line);
+  color: var(--bp-paper);
+  outline: none;
+}
+
+.controls__angle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.controls__angle input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--bp-highlight);
+}
+
+.controls__readout {
+  min-width: 4.5ch;
+  font-size: 1rem;
+  color: var(--bp-highlight);
+}
+
+.controls__stroke {
+  font-size: 0.85rem;
+}
+
+.controls__stroke em {
+  font-style: italic;
+  color: var(--bp-highlight);
+}
+
+@media (max-width: 640px) {
+  .controls__angle .label {
+    display: none;
+  }
+  .controls__stroke {
+    flex-basis: 100%;
   }
 }

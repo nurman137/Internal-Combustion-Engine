@@ -36,8 +36,19 @@
 
       <main class="viewport" id="viewport">
         <canvas id="scene"></canvas>
-        <div class="viewport__note" id="status">Memuat area gambar…</div>
+        <div class="viewport__note" id="status" role="status"></div>
       </main>
+
+      <!-- Kontrol sementara (tahap 4); diperluas pada tahap 6 -->
+      <footer class="controls">
+        <button type="button" class="btn" id="play" aria-pressed="true">Jeda</button>
+        <label class="controls__angle">
+          <span class="label">Sudut crank</span>
+          <input type="range" id="angle" min="0" max="719" step="1" value="0" />
+        </label>
+        <output class="controls__readout" id="angle-value">000°</output>
+        <output class="controls__stroke" id="stroke"></output>
+      </footer>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>

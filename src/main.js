@@ -1,28 +1,66 @@
-// Titik awal aplikasi.
-// Tahap 1: hanya menyiapkan kanvas Three.js transparan di atas kertas blueprint.
-// Model mesin akan dimuat di tahap 3 (lihat CLAUDE.md, "Tahapan").
+// Titik awal aplikasi: menyiapkan scene, memuat model, dan menjalankan animasi siklus.
 
-import * as THREE from 'three';
+import { createScene } from './scene.js';
+import { applyBlueprintStyle } from './blueprint.js';
+import { loadEngine } from './engine.js';
+import { strokeAt } from './cycle.js';
+import { TEXT } from './content/id.js';
+
+const DEG_PER_SECOND = 180; // 1 siklus (720°) ≈ 4 detik — sengaja lambat agar mudah diikuti
 
 const canvas = document.getElementById('scene');
-const status = document.getElementById('status');
+const statusEl = document.getElementById('status');
+const playBtn = document.getElementById('play');
+const angleInput = document.getElementById('angle');
+const angleOut = document.getElementById('angle-value');
+const strokeOut = document.getElementById('stroke');
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const { scene, start } = createScene(canvas);
 
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(35, 1, 1, 5000);
-camera.position.set(0, 120, 700);
+const state = { angle: 0, playing: true, engine: null };
 
-function resize() {
-  const { clientWidth: w, clientHeight: h } = canvas;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+function render() {
+  if (!state.engine) return;
+  const k = state.engine.setAngle(state.angle);
+  const s = TEXT.strokes[strokeAt(k.deg).key];
+  angleInput.value = Math.round(k.deg);
+  angleOut.textContent = `${String(Math.round(k.deg)).padStart(3, '0')}°`;
+  strokeOut.innerHTML = `<em>${s.name}</em> · ${s.id}`;
 }
 
-window.addEventListener('resize', resize);
-resize();
-renderer.setAnimationLoop(() => renderer.render(scene, camera));
+function setPlaying(on) {
+  state.playing = on;
+  playBtn.textContent = on ? TEXT.controls.pause : TEXT.controls.play;
+  playBtn.setAttribute('aria-pressed', String(on));
+}
 
-status.textContent = 'Area gambar siap — model mesin dimuat pada tahap berikutnya.';
+playBtn.addEventListener('click', () => setPlaying(!state.playing));
+angleInput.addEventListener('input', () => {
+  setPlaying(false);
+  state.angle = Number(angleInput.value);
+  render();
+});
+
+setPlaying(true);
+statusEl.textContent = TEXT.status.loading;
+
+loadEngine((pct) => (statusEl.textContent = TEXT.status.loadingPct(pct)))
+  .then((engine) => {
+    applyBlueprintStyle(engine.root);
+    scene.add(engine.root);
+    state.engine = engine;
+    window.__ice = { state, engine }; // untuk debugging di konsol browser
+    statusEl.textContent = TEXT.status.ready;
+    render();
+  })
+  .catch((err) => {
+    console.error(err);
+    statusEl.textContent = TEXT.status.error;
+  });
+
+start((dt) => {
+  if (state.playing && state.engine) {
+    state.angle = (state.angle + DEG_PER_SECOND * dt) % 720;
+    render();
+  }
+});
