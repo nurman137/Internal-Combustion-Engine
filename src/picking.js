@@ -5,7 +5,8 @@ import * as THREE from 'three';
 
 const DRAG_TOLERANCE = 6; // px; lebih dari ini dianggap memutar kamera, bukan klik
 
-export function createPicker({ canvas, camera, root, meshToPart, isHousing, onPick, onHover }) {
+// getRoot/meshToPart/isHousing berupa fungsi agar picker tetap berlaku saat mesin diganti.
+export function createPicker({ canvas, camera, getRoot, meshToPart, isHousing, onPick, onHover }) {
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   let down = null;
@@ -19,6 +20,8 @@ export function createPicker({ canvas, camera, root, meshToPart, isHousing, onPi
     const r = canvas.getBoundingClientRect();
     ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
+    const root = getRoot();
+    if (!root) return null;
     const hits = ray.intersectObject(root, true).filter((h) => h.object.isMesh && visibleUp(h.object));
     const solid = hits.find((h) => meshToPart(h.object.name) && !isHousing(h.object.name));
     const any = solid ?? hits.find((h) => meshToPart(h.object.name));

@@ -13,6 +13,33 @@ export const TEXT = {
     error: 'Model gagal dimuat. Coba muat ulang halaman.',
   },
 
+  engines: {
+    label: 'Mesin',
+    motor: {
+      button: 'Motor 1 silinder',
+      title: 'Mesin motor 1 silinder — 4-tak, bensin',
+      loading: 'Menyiapkan mesin motor',
+    },
+    car: {
+      button: 'Mobil 4 silinder',
+      title: 'Mesin mobil 4 silinder segaris — 1.500 cc, bensin',
+      loading: 'Menyiapkan mesin mobil',
+    },
+  },
+
+  cylinders: {
+    focusLabel: 'Silinder yang dijelaskan',
+    short: (i) => `Silinder ${i}`,
+    tableTitle: 'Firing order',
+    firingOrder: (fo) => `Urutan menyala: ${fo}`,
+    firingNote: (fo) => `<p>Keempat silinder bekerja bergiliran dengan selang 180° putaran crankshaft, mengikuti
+      <em>firing order</em> ${fo}. Setiap saat selalu ada <strong>satu silinder di langkah usaha</strong>, sehingga
+      dorongan ke crankshaft hampir tidak pernah putus — mesin terasa jauh lebih halus daripada mesin 1 silinder.</p>
+      <p>Urutan 1-3-4-2 (bukan 1-2-3-4) dipilih agar silinder yang menyala berurutan tidak bersebelahan, sehingga beban
+      dan getaran tersebar merata di sepanjang crankshaft.</p>`,
+    cylinderLabel: (i) => `Pilih silinder ${i}`,
+  },
+
   loader: {
     title: 'Menyiapkan gambar mesin',
     decoding: 'Merakit komponen…',
@@ -28,6 +55,7 @@ export const TEXT = {
     view: 'Tampilan',
     labels: 'Label',
     belt: 'Timing belt',
+    chain: 'Timing chain',
     housing: 'Blok mesin',
     resetView: 'Reset kamera',
     jumpTo: (name) => `Lompat ke langkah ${name}`,
@@ -111,10 +139,9 @@ export const TEXT = {
     },
   },
 
-  // Komponen yang bisa diklik. `meshes` = nama node di engine.glb yang termasuk komponen ini.
+  // Komponen yang bisa diklik. Node GLB tiap komponen ada di src/engines.js (per mesin).
   parts: {
     Piston: {
-      meshes: ['Piston'],
       name: 'Piston',
       id: 'Torak',
       fn: `Bergerak naik-turun di dalam silinder. Menerima dorongan gas hasil pembakaran dan meneruskannya
@@ -123,13 +150,11 @@ export const TEXT = {
         dinding silinder agar gas tidak bocor ke bawah dan oli tidak naik ke ruang bakar.`,
     },
     Piston_Pin: {
-      meshes: ['Piston_Pin'],
       name: 'Piston Pin',
       id: 'Pena piston',
       fn: `Poros kecil yang menghubungkan piston dengan ujung atas <em>connecting rod</em>, sehingga rod bisa berayun.`,
     },
     Connecting_Rod: {
-      meshes: ['Connecting_Rod'],
       name: 'Connecting Rod',
       id: 'Batang penghubung',
       fn: `Menghubungkan piston ke <em>crankshaft</em>. Meneruskan dorongan piston sambil berayun mengikuti putaran crankshaft.`,
@@ -137,7 +162,6 @@ export const TEXT = {
         ${n0(p.conrod_length)} mm. Pasangan piston–rod–crank ini disebut mekanisme <em>slider-crank</em>.`,
     },
     Crankshaft: {
-      meshes: ['Crankshaft'],
       name: 'Crankshaft',
       id: 'Poros engkol',
       fn: `Mengubah gerak naik-turun piston menjadi gerak putar. Putaran inilah yang akhirnya menggerakkan roda.`,
@@ -145,14 +169,12 @@ export const TEXT = {
         Bagian berat di seberang crank pin (<em>counterweight</em>) menyeimbangkan getaran.`,
     },
     Flywheel: {
-      meshes: ['Flywheel'],
       name: 'Flywheel',
       id: 'Roda gila',
       fn: `Roda berat yang menyimpan energi putaran, sehingga mesin tetap berputar halus melewati tiga langkah
         yang tidak menghasilkan tenaga.`,
     },
     Camshaft: {
-      meshes: ['Camshaft_Intake', 'Camshaft_Exhaust'],
       name: 'Camshaft',
       id: 'Poros nok',
       fn: `Berputar dan menekan katup dengan tonjolan (<em>cam lobe</em>) pada waktu yang tepat. Mesin ini memakai
@@ -161,7 +183,6 @@ export const TEXT = {
         siklus (2 putaran crankshaft).`,
     },
     Valve_Intake: {
-      meshes: ['Valve_Intake'],
       name: 'Intake Valve',
       id: 'Katup masuk',
       fn: `Pintu masuk <em>air-fuel mixture</em> ke silinder. Terbuka saat langkah hisap, tertutup rapat pada langkah lainnya.`,
@@ -169,19 +190,16 @@ export const TEXT = {
         Bagian silinder di atas batang katup adalah <em>bucket tappet</em> yang ditekan cam lobe.`,
     },
     Valve_Exhaust: {
-      meshes: ['Valve_Exhaust'],
       name: 'Exhaust Valve',
       id: 'Katup buang',
       fn: `Pintu keluar <em>exhaust gas</em>. Terbuka saat langkah buang agar gas sisa pembakaran bisa didorong keluar.`,
     },
     Valve_Spring: {
-      meshes: ['Valve_Spring_Intake', 'Valve_Spring_Exhaust'],
       name: 'Valve Spring',
       id: 'Pegas katup',
       fn: `Menarik katup kembali menutup setelah ditekan camshaft. Perhatikan pegas memendek saat katup terbuka.`,
     },
     Spark_Plug: {
-      meshes: ['Spark_Plug'],
       name: 'Spark Plug',
       id: 'Busi',
       fn: `Membuat percikan listrik untuk menyalakan campuran di akhir langkah kompresi.`,
@@ -189,7 +207,6 @@ export const TEXT = {
         dan menghasilkan percikan.`,
     },
     Timing_Belt: {
-      meshes: ['Timing_Belt'],
       name: 'Timing Belt',
       id: 'Sabuk timing',
       fn: `Menghubungkan crankshaft dengan camshaft agar gerak katup selalu sinkron dengan posisi piston.`,
@@ -197,33 +214,75 @@ export const TEXT = {
         Banyak mesin memakai rantai (<em>timing chain</em>) untuk fungsi yang sama.`,
     },
     Cylinder_Head: {
-      meshes: ['Cylinder_Head'],
       name: 'Cylinder Head',
       id: 'Kepala silinder',
       fn: `Penutup atas silinder. Di dalamnya ada ruang bakar (<em>combustion chamber</em>), saluran masuk/buang,
         dudukan katup, dan lubang busi.`,
     },
     Cylinder_Block: {
-      meshes: ['Cylinder_Block'],
       name: 'Cylinder Block',
       id: 'Blok silinder',
       fn: `Rumah utama mesin: berisi lubang silinder tempat piston bergerak dan ruang crankshaft (<em>crankcase</em>).`,
       deeper: (p) => `Diameter silinder (<em>bore</em>) ${n0(p.bore)} mm, jarak tempuh piston (<em>stroke</em>) ${n0(p.stroke)} mm.`,
     },
     Intake_Port: {
-      meshes: ['Intake_Port'],
       name: 'Intake Port',
       id: 'Saluran masuk',
       fn: `Jalur masuk <em>air-fuel mixture</em> dari luar menuju katup intake.`,
     },
     Exhaust_Port: {
-      meshes: ['Exhaust_Port'],
       name: 'Exhaust Port',
       id: 'Saluran buang',
       fn: `Jalur keluar <em>exhaust gas</em> dari katup exhaust menuju knalpot.`,
     },
+    Ignition_Coil: {
+      name: 'Ignition Coil',
+      id: 'Koil pengapian',
+      fn: `Menaikkan tegangan aki 12 volt menjadi puluhan ribu volt untuk busi. Pada sistem <em>coil-on-plug</em>
+        setiap busi punya koil sendiri yang terpasang langsung di atasnya.`,
+      deeper: () => `Komputer mesin (<em>ECU</em>) mengatur kapan setiap koil melepaskan tegangan, sesuai
+        <em>firing order</em> dan putaran mesin.`,
+    },
+    Injector: {
+      name: 'Fuel Injector',
+      id: 'Injektor bahan bakar',
+      fn: `Menyemprotkan bensin dalam bentuk kabut halus ke saluran masuk, tepat di belakang katup intake
+        (<em>port injection</em>). Di sana bensin bercampur dengan udara sebelum masuk ke silinder.`,
+      deeper: () => `Banyaknya bensin diatur lewat lamanya injektor terbuka (hitungan milidetik) oleh <em>ECU</em>,
+        berdasarkan jumlah udara yang masuk, agar perbandingan udara dan bensin tetap tepat (sekitar 14,7 : 1).`,
+    },
+    Fuel_Rail: {
+      name: 'Fuel Rail',
+      id: 'Pipa distribusi bensin',
+      fn: `Pipa yang menyalurkan bensin bertekanan dari pompa ke keempat injektor sekaligus.`,
+    },
+    Throttle_Body: {
+      name: 'Throttle Body',
+      id: 'Katup gas',
+      fn: `Pintu masuk udara ke mesin. Di dalamnya ada katup kupu-kupu (<em>throttle plate</em>) yang membuka
+        makin lebar saat pedal gas diinjak — makin banyak udara, makin banyak bensin, makin besar tenaga.`,
+    },
+    Intake_Manifold: {
+      name: 'Intake Manifold',
+      id: 'Saluran masuk bersama',
+      fn: `Ruang penampung udara (<em>plenum</em>) yang membagi udara dari throttle body ke keempat silinder
+        melalui empat saluran (<em>runner</em>).`,
+    },
+    Exhaust_Manifold: {
+      name: 'Exhaust Manifold',
+      id: 'Saluran buang bersama',
+      fn: `Mengumpulkan gas buang dari keempat silinder menjadi satu saluran menuju knalpot
+        (melewati <em>catalytic converter</em> pada mobil sungguhan).`,
+    },
+    Timing_Chain: {
+      name: 'Timing Chain',
+      id: 'Rantai timing',
+      fn: `Rantai yang menghubungkan crankshaft dengan kedua camshaft agar katup selalu membuka tepat waktu.
+        Sprocket camshaft 2× lebih besar, sehingga camshaft berputar setengah kecepatan crankshaft.`,
+      deeper: () => `Rantai lebih awet daripada sabuk karet (<em>timing belt</em>). Bagian di sampingnya adalah
+        <em>chain guide</em> yang menjaga rantai tetap tegang dan tidak bergetar.`,
+    },
     Combustion_Chamber: {
-      meshes: ['Combustion_Gas', 'Combustion_Gas_Dome'],
       name: 'Combustion Chamber',
       id: 'Ruang bakar',
       fn: `Ruang di atas piston tempat campuran dimampatkan dan dibakar. Warnanya menunjukkan isi silinder:

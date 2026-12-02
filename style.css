@@ -71,7 +71,7 @@ body {
 /* ---- Title block (kotak judul ala gambar teknik) ---------------------- */
 .title-block {
   display: grid;
-  grid-template-columns: 2fr 3fr 1.2fr 1fr;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   border: var(--border);
   background: color-mix(in srgb, var(--bp-paper-deep) 70%, transparent);
 }
@@ -153,15 +153,36 @@ body {
     border-left: none;
     border-top: var(--border);
   }
-  .title-block__cell:nth-child(n + 3) {
-    border-left: var(--border);
-  }
-  .title-block__cell:nth-child(2) {
+  .title-block__cell:nth-child(2),
+  .title-block__cell:nth-child(3) {
     grid-column: 1 / -1;
   }
-  .title-block__cell:nth-child(3) {
-    border-left: none;
+  /* Nomor lembar disembunyikan di HP: cukup pemilih mesin + judul gambar */
+  .title-block__cell:nth-child(4) {
+    display: none;
   }
+}
+
+/* ---- Pemilih mesin ----------------------------------------------------------- */
+.engine-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.engine-picker__btn {
+  padding: 5px 10px;
+  font-size: 0.72rem;
+}
+
+/* Selektor ganda agar menang atas aturan .chip[aria-pressed] yang ditulis lebih bawah */
+.engine-picker .engine-picker__btn[aria-pressed="true"],
+.engine-picker .engine-picker__btn[aria-pressed="true"]:hover,
+.engine-picker .engine-picker__btn[aria-pressed="true"]:focus-visible {
+  background: var(--bp-cyan);
+  border-color: var(--bp-cyan);
+  color: var(--bp-paper);
 }
 
 /* ---- Area kerja: model 3D + panel ---------------------------------------- */
@@ -477,6 +498,67 @@ body {
 .state dd[data-tone="exhaust"] { color: var(--bp-exhaust); }
 .state dd[data-tone="combustion"] { color: var(--bp-combustion); }
 
+/* Tabel firing order (mesin banyak silinder) */
+.firing {
+  margin: 14px 0;
+}
+
+.firing h3 {
+  margin: 0 0 6px;
+}
+
+.firing__rows {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.firing__row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--bp-line-dim);
+  background: transparent;
+  color: var(--bp-line);
+  font-family: var(--font-mono);
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.firing__row:hover,
+.firing__row:focus-visible {
+  border-color: var(--bp-highlight);
+  outline: none;
+}
+
+.firing__row.is-focus {
+  border-color: var(--bp-highlight);
+  box-shadow: inset 0 0 0 1px var(--bp-highlight);
+}
+
+.firing__cyl {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.firing__stroke {
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.firing__stroke[data-tone="intake"],
+.firing__stroke[data-tone="compression"] { color: var(--bp-mixture); }
+.firing__stroke[data-tone="power"] { color: var(--bp-combustion); }
+.firing__stroke[data-tone="exhaust"] { color: var(--bp-exhaust); }
+
 /* Kotak "Lebih dalam" */
 .deeper {
   margin-top: 12px;
@@ -695,8 +777,18 @@ body {
     padding: 8px;
     gap: 8px;
   }
+  /* Kotak judul diringkas: hanya pemilih mesin */
   .title-block {
+    display: flex;
+  }
+  .title-block__cell:not(.title-block__cell--picker) {
     display: none;
+  }
+  .title-block__cell--picker {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 8px;
   }
   .workspace {
     grid-template-columns: minmax(0, 1fr) 300px;

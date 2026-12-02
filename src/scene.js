@@ -52,6 +52,33 @@ export function createScene(canvas) {
   function resetView() {
     fly = { t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone() };
   }
+
+  /**
+   * Bingkai kamera untuk sebuah objek: titik tengah bounding box, dilihat dari arah `dir`,
+   * dengan jarak yang memuat seluruh objek. `animate` = terbang halus, selain itu langsung.
+   */
+  function frame(object, dir, animate = false) {
+    const box = new THREE.Box3().setFromObject(object);
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    const vfov = THREE.MathUtils.degToRad(camera.fov);
+    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+    const dist = (sphere.radius * 1.05) / Math.sin(Math.min(vfov, hfov) / 2);
+    home.target.copy(sphere.center);
+    home.pos.copy(sphere.center).addScaledVector(new THREE.Vector3(...dir).normalize(), dist);
+    controls.minDistance = sphere.radius * 0.8;
+    controls.maxDistance = dist * 2.5;
+    camera.far = dist * 6;
+    camera.near = Math.max(1, sphere.radius / 100);
+    camera.updateProjectionMatrix();
+    if (animate) {
+      resetView();
+    } else {
+      fly = null;
+      camera.position.copy(home.pos);
+      controls.target.copy(home.target);
+      controls.update();
+    }
+  }
   function stepFly(dt) {
     if (!fly) return;
     fly.t = Math.min(1, fly.t + dt / 0.7);
@@ -73,5 +100,5 @@ export function createScene(canvas) {
     });
   }
 
-  return { renderer, scene, camera, controls, start, resetView };
+  return { renderer, scene, camera, controls, start, resetView, frame };
 }

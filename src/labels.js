@@ -3,32 +3,16 @@
 
 import * as THREE from 'three';
 
-// Jangkar = pecahan bounding box geometri node (0..1 per sumbu, ruang lokal node).
-// Dengan begitu tidak ada koordinat mentah; label tetap pas walau model dibuat ulang.
-const ANCHORS = [
-  { part: 'Camshaft', node: 'Camshaft_Intake', at: [0.5, 0.5, 0.34] },
-  { part: 'Valve_Intake', node: 'Valve_Intake', at: [0.5, 0.45, 0.5] },
-  { part: 'Spark_Plug', node: 'Spark_Plug', at: [0.5, 0.8, 0.5] },
-  { part: 'Valve_Exhaust', node: 'Valve_Exhaust', at: [0.5, 0.45, 0.5] },
-  { part: 'Cylinder_Head', node: 'Cylinder_Head', at: [0.98, 0.3, 0.8] },
-  { part: 'Intake_Port', node: 'Intake_Port', at: [0.15, 0.5, 0.5] },
-  { part: 'Exhaust_Port', node: 'Exhaust_Port', at: [0.85, 0.5, 0.5] },
-  { part: 'Piston', node: 'Piston', at: [0.15, 0.7, 0.85] },
-  { part: 'Connecting_Rod', node: 'Connecting_Rod', at: [0.5, 0.5, 0.5] },
-  { part: 'Timing_Belt', node: 'Timing_Belt', at: [0.82, 0.45, 1] },
-  { part: 'Cylinder_Block', node: 'Cylinder_Block', at: [0.02, 0.2, 0.8] },
-  { part: 'Crankshaft', node: 'Crankshaft', at: [0.5, 0.44, 0.76] },
-  { part: 'Flywheel', node: 'Flywheel', at: [0.5, 0.5, 0.5] },
-];
+// Jangkar label (pecahan bounding box node) didefinisikan per mesin di engines.js.
 
 const ROW = 26;       // jarak vertikal minimum antar-label (px)
 const GAP = 28;       // jarak kolom label dari tepi mesin di layar (px)
 const EDGE = 8;       // jarak minimum dari tepi viewport (px)
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-export function createLabels({ root, camera, container, svg, names, onSelect }) {
+export function createLabels({ root, camera, container, svg, anchors, names, onSelect }) {
   const items = [];
-  for (const a of ANCHORS) {
+  for (const a of anchors) {
     const node = root.getObjectByName(a.node);
     if (!node?.geometry) continue;
     node.geometry.computeBoundingBox();
@@ -157,6 +141,15 @@ export function createLabels({ root, camera, container, svg, names, onSelect }) 
       svg.style.display = on ? '' : 'none';
     },
     setSelected(part) { selected = part; },
+    /** Hapus semua elemen label (dipakai saat berpindah mesin). */
+    destroy() {
+      for (const it of items) {
+        it.el.remove();
+        it.line.remove();
+        it.dot.remove();
+      }
+      items.length = 0;
+    },
     setHovered(part) { hovered = part; },
   };
 }

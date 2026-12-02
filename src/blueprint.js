@@ -19,10 +19,8 @@ export function cssColor(name) {
   return { color: new THREE.Color(`#${hex.slice(0, 6)}`), alpha: 1 };
 }
 
-// Rumah mesin: hampir transparan agar bagian dalam terlihat
-const HOUSING = new Set(['Cylinder_Block', 'Cylinder_Head', 'Intake_Port', 'Exhaust_Port']);
-// Volume gas: warna diatur oleh efek gas (tahap 5)
-const GAS = new Set(['Combustion_Gas', 'Combustion_Gas_Dome']);
+// Volume gas (Combustion_Gas, Combustion_Gas_Dome_3, ...): warnanya diatur oleh efek siklus
+const isGasName = (name) => name.startsWith('Combustion_Gas');
 
 const EDGE_ANGLE = 28; // derajat; sisi lengkung halus tidak digambar sebagai garis
 
@@ -30,7 +28,8 @@ const EDGE_ANGLE = 28; // derajat; sisi lengkung halus tidak digambar sebagai ga
  * Mengganti material bawaan glTF dengan gaya blueprint.
  * Mengembalikan peta nama -> { mesh, fill, edges } untuk dipakai highlight/label nanti.
  */
-export function applyBlueprintStyle(root) {
+export function applyBlueprintStyle(root, housingNames = []) {
+  const HOUSING = new Set(housingNames); // rumah mesin: hampir transparan agar bagian dalam terlihat
   const t = {
     partFill: cssColor('--bp-part-fill').color,
     housingFill: cssColor('--bp-housing-fill'),
@@ -46,7 +45,7 @@ export function applyBlueprintStyle(root) {
   for (const mesh of meshes) {
     const name = mesh.name || mesh.parent?.name;
     const isHousing = HOUSING.has(name);
-    const isGas = GAS.has(name);
+    const isGas = isGasName(name);
     mesh.material.dispose?.();
 
     let fill;

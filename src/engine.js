@@ -1,63 +1,113 @@
-// Memuat engine.glb dan menggerakkan komponennya sesuai sudut crank.
-// Konvensi node & pivot: lihat CLAUDE.md, "Konvensi model 3D".
+// Memuat model mesin (GLB) dan menggerakkan komponennya sesuai sudut crank.
+// Mendukung 1 silinder (mesin motor, node tanpa akhiran) dan banyak silinder (mesin mobil, akhiran _1.._n).
+// Konvensi node & pivot: lihat CLAUDE.md.
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader, DRACO_GLTF_CONFIG } from 'three/addons/loaders/DRACOLoader.js';
 import { createKinematics } from './kinematics.js';
 
-const MODEL_URL = `${import.meta.env.BASE_URL}models/engine.glb`;
+// Model dikompres Draco (scripts/compress-model.mjs); dekoder ikut dikemas Vite dari paket three
+const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG));
 
-const REQUIRED = [
-  'Engine', 'Crankshaft', 'Connecting_Rod', 'Piston', 'Camshaft_Intake', 'Camshaft_Exhaust',
-  'Valve_Intake', 'Valve_Exhaust', 'Valve_Spring_Intake', 'Valve_Spring_Exhaust', 'Combustion_Gas',
-];
+const VALVE_RE = /^Valve_(Intake|Exhaust)(?:_(\d+)[ab])?$/;
 
-export async function loadEngine(onProgress) {
-  // engine.glb dikompres Draco (scripts/compress-model.mjs); dekoder ikut dikemas Vite dari paket three
-  const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG));
-  const gltf = await loader.loadAsync(MODEL_URL, (e) => {
+function need(root, name) {
+  const o = root.getObjectByName(name);
+  if (!o) throw new Error(`Node tidak ditemukan di model: ${name}`);
+  return o;
+}
+
+export async function loadEngine(modelPath, onProgress) {
+  const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}${modelPath}`, (e) => {
     if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100));
   });
   const root = gltf.scene;
-  const nodes = Object.fromEntries(REQUIRED.map((n) => [n, root.getObjectByName(n)]));
-  const missing = REQUIRED.filter((n) => !nodes[n]);
-  if (missing.length) throw new Error(`Node tidak ditemukan di engine.glb: ${missing.join(', ')}`);
-
-  const params = nodes.Engine.userData;
+  const engineNode = need(root, 'Engine');
+  const params = engineNode.userData;
+  const count = params.cylinders ?? 1;
+  const offsets = params.cyl_offsets ?? [0];
+  const sfx = (i) => (count > 1 ? `_${i}` : '');
   const solve = createKinematics(params);
 
-  // Simpan pose awal (TDC) katup; gerakan katup = geser dari posisi ini sepanjang sumbu lokal
-  const valveRest = {
-    intake: nodes.Valve_Intake.position.clone(),
-    exhaust: nodes.Valve_Exhaust.position.clone(),
-  };
+  const crank = need(root, 'Crankshaft');
+  const cams = [need(root, 'Camshaft_Intake'), need(root, 'Camshaft_Exhaust')];
+
+  // --- Silinder ---------------------------------------------------------------
+  const cylinders = [];
+  for (let i = 1; i <= count; i++) {
+    const piston = need(root, `Piston${sfx(i)}`);
+    const rod = need(root, `Connecting_Rod${sfx(i)}`);
+    const flowNode = (kind) => [`${kind}_Flow${sfx(i)}`, `${kind}_Port`]
+      .map((n) => root.getObjectByName(n))
+      .find((o) => o?.userData.flow_path);
+    cylinders.push({
+      index: i,
+      offset: offsets[i - 1] ?? 0,
+      piston,
+      rod,
+      rodZ: rod.position.z, // posisi silinder di sepanjang crankshaft
+      gas: need(root, `Combustion_Gas${sfx(i)}`),
+      dome: root.getObjectByName(`Combustion_Gas_Dome${sfx(i)}`),
+      plug: need(root, `Spark_Plug${sfx(i)}`),
+      injector: root.getObjectByName(`Injector${sfx(i)}`),
+      intakeFlow: flowNode('Intake'),
+      exhaustFlow: flowNode('Exhaust'),
+      valves: [],
+    });
+  }
+
+  // Katup: pose awal disimpan; gerakan = geser sepanjang sumbu lokal katup
   const up = new THREE.Vector3(0, 1, 0);
-  const valveAxis = {
-    intake: up.clone().applyQuaternion(nodes.Valve_Intake.quaternion),
-    exhaust: up.clone().applyQuaternion(nodes.Valve_Exhaust.quaternion),
-  };
+  root.traverse((o) => {
+    const m = o.name.match(VALVE_RE);
+    if (!m) return;
+    const cyl = cylinders[(m[2] ? Number(m[2]) : 1) - 1];
+    cyl.valves.push({
+      kind: m[1].toLowerCase(),
+      valve: o,
+      spring: need(root, o.name.replace('Valve_', 'Valve_Spring_')),
+      rest: o.position.clone(),
+      axis: up.clone().applyQuaternion(o.quaternion),
+    });
+  });
 
-  function setValve(valve, spring, rest, axis, lift) {
-    valve.position.copy(rest).addScaledVector(axis, -lift);
-    const L = spring.userData.rest_length;
-    spring.scale.y = (L - lift) / L;
-  }
-
-  /** Menerapkan pose untuk sudut crank `deg` (0–720) dan mengembalikan hasil kinematika. */
+  /**
+   * Terapkan pose untuk sudut crank global `deg` (0–720).
+   * Mengembalikan { deg, theta, cyls: [hasil kinematika tiap silinder dengan sudut lokalnya] }.
+   */
   function setAngle(deg) {
-    const k = solve(deg);
-    nodes.Crankshaft.rotation.z = -k.theta;
-    nodes.Connecting_Rod.position.set(k.crankPin.x, k.crankPin.y, 0);
-    nodes.Connecting_Rod.rotation.z = k.rodAngle;
-    nodes.Piston.position.y = k.pinY;
-    nodes.Camshaft_Intake.rotation.z = -k.theta / 2;
-    nodes.Camshaft_Exhaust.rotation.z = -k.theta / 2;
-    setValve(nodes.Valve_Intake, nodes.Valve_Spring_Intake, valveRest.intake, valveAxis.intake, k.intakeLift);
-    setValve(nodes.Valve_Exhaust, nodes.Valve_Spring_Exhaust, valveRest.exhaust, valveAxis.exhaust, k.exhaustLift);
-    nodes.Combustion_Gas.scale.y = Math.max(0.01, params.deck_z - k.crownY);
-    return k;
+    const g = solve(deg);
+    crank.rotation.z = -g.theta;
+    for (const c of cams) c.rotation.z = -g.theta / 2;
+
+    const cyls = cylinders.map((c) => {
+      const k = solve(deg - c.offset); // sudut lokal: φ = θ − offset
+      c.rod.position.set(k.crankPin.x, k.crankPin.y, c.rodZ);
+      c.rod.rotation.z = k.rodAngle;
+      c.piston.position.y = k.pinY;
+      for (const v of c.valves) {
+        const lift = v.kind === 'intake' ? k.intakeLift : k.exhaustLift;
+        v.valve.position.copy(v.rest).addScaledVector(v.axis, -lift);
+        const L = v.spring.userData.rest_length;
+        v.spring.scale.y = (L - lift) / L;
+      }
+      c.gas.scale.y = Math.max(0.01, params.deck_z - k.crownY);
+      return k;
+    });
+    return { deg: g.deg, theta: g.theta, cyls };
   }
 
-  return { root, nodes, params, setAngle };
+  function dispose() {
+    root.traverse((o) => {
+      o.geometry?.dispose();
+      const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      for (const m of mats) {
+        m.map?.dispose();
+        m.dispose();
+      }
+    });
+  }
+
+  return { root, params, cylinders, setAngle, dispose };
 }

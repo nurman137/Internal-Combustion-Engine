@@ -1,4 +1,4 @@
-// Titik awal aplikasi: menyiapkan scene, memuat model, menghubungkan UI, dan menjalankan animasi.
+// Titik awal aplikasi: menyiapkan scene, memuat mesin, menghubungkan UI, dan menjalankan animasi.
 
 import { createScene } from './scene.js';
 import { applyBlueprintStyle, createHighlighter } from './blueprint.js';
@@ -7,6 +7,8 @@ import { createEffects } from './effects.js';
 import { createLabels } from './labels.js';
 import { createPicker } from './picking.js';
 import { createUI } from './ui.js';
+import { STROKES } from './cycle.js';
+import { ENGINES, ENGINE_KEYS } from './engines.js';
 import { TEXT } from './content/id.js';
 
 const DEG_PER_SECOND = 180; // kecepatan 1× = 1 siklus (720°) per 4 detik
@@ -14,168 +16,243 @@ const DEFAULT_SPEED = 0.5;
 // Layar sempit atau pendek (HP tegak/mendatar): label dimatikan dulu agar model tidak tertutup
 const MOBILE = window.matchMedia('(max-width: 820px), (max-height: 520px)');
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
+// Nama mesin di alamat halaman (?mesin=mobil) <-> kunci di engines.js
+const URL_NAMES = { motor: 'motor', car: 'mobil' };
 
 const canvas = document.getElementById('scene');
 const statusEl = document.getElementById('status');
-const loader = {
-  el: document.getElementById('loader'),
-  title: document.getElementById('loader-title'),
-  fill: document.getElementById('loader-fill'),
-  pct: document.getElementById('loader-pct'),
-};
-const { scene, camera, controls, start, resetView } = createScene(canvas);
+const loaderEl = document.getElementById('loader');
+const loaderFill = document.getElementById('loader-fill');
+const loaderPct = document.getElementById('loader-pct');
+const { scene, camera, controls, start, resetView, frame } = createScene(canvas);
 
 const state = {
-  angle: 0, lastAngle: 0, playing: true, speed: DEFAULT_SPEED,
-  engine: null, effects: null, labels: null, highlight: null, ui: null,
-  selected: null, hovered: null, picker: null, dirty: true,
+  angle: 0, lastAngle: 0, playing: true, speed: DEFAULT_SPEED, dirty: true,
+  key: null, active: null, loading: false, focus: 1,
+  labels: null, selected: null, hovered: null,
+  toggles: { labels: !MOBILE.matches, drive: true, housing: true },
 };
+const cache = {}; // mesin yang sudah dimuat: { engine, parts, effects, highlight, profile, meshToPart }
 
-// Nama mesh -> kunci komponen di TEXT.parts
-const MESH_TO_PART = new Map();
-for (const [key, p] of Object.entries(TEXT.parts)) for (const m of p.meshes) MESH_TO_PART.set(m, key);
-const HOUSING = new Set(['Cylinder_Block', 'Cylinder_Head', 'Intake_Port', 'Exhaust_Port']);
+// Parameter mesin aktif; dipakai teks "Lebih dalam" (displacement, compression ratio, ...)
+const engineParams = {};
 
 function meshesOf(part) {
-  return part ? TEXT.parts[part].meshes : [];
+  return part && state.active ? state.active.profile.parts[part] ?? [] : [];
 }
 
 function refreshHighlight() {
-  state.highlight?.set(meshesOf(state.selected), state.hovered !== state.selected ? meshesOf(state.hovered) : []);
+  state.active?.highlight.set(meshesOf(state.selected),
+    state.hovered !== state.selected ? meshesOf(state.hovered) : []);
   state.labels?.setSelected(state.selected);
   state.labels?.setHovered(state.hovered);
 }
 
 function select(part) {
   state.selected = part;
-  state.ui.showPart(part);
+  ui.showPart(part);
   refreshHighlight();
   state.dirty = true;
 }
 
 function setPlaying(on) {
   state.playing = on;
-  state.ui.setPlaying(on);
+  ui.setPlaying(on);
 }
 
 function seek(deg, pause) {
   if (pause) setPlaying(false);
-  state.angle = deg;
+  state.angle = ((deg % 720) + 720) % 720;
   state.dirty = true;
 }
 
-function render() {
-  const k = state.engine.setAngle(state.angle);
-  // Perubahan sudut sejak frame lalu, dibungkus ke rentang -360..360 (aman saat lewat 720 -> 0)
-  const dDeg = ((state.angle - state.lastAngle + 1080) % 720) - 360;
-  state.lastAngle = state.angle;
-  const fx = state.effects.update(k, dDeg);
-  state.ui.update(k, fx);
+function focusOffset() {
+  return state.active?.engine.cylinders[state.focus - 1]?.offset ?? 0;
 }
 
-// Diisi parameter mesin setelah model dimuat; dipakai teks "Lebih dalam" (displacement, CR, ...)
-const engineParams = {};
+function updateCylinderUI() {
+  const { engine } = state.active;
+  ui.setCylinders({
+    count: engine.cylinders.length,
+    offsets: engine.cylinders.map((c) => c.offset),
+    focus: state.focus,
+    firingOrder: engine.params.firing_order,
+  });
+  state.dirty = true;
+}
 
-state.ui = createUI({
+function applyToggles() {
+  const { engine, profile } = state.active;
+  for (const n of profile.drive) {
+    const o = engine.root.getObjectByName(n);
+    if (o) o.visible = state.toggles.drive;
+  }
+  for (const n of profile.housing) {
+    const o = engine.root.getObjectByName(n);
+    if (o) o.visible = state.toggles.housing;
+  }
+  state.labels?.setVisible(state.toggles.labels);
+  state.dirty = true;
+}
+
+function setLoadProgress(pct) {
+  loaderFill.style.width = `${pct}%`;
+  loaderPct.textContent = `${pct}%`;
+  statusEl.textContent = TEXT.status.loadingPct(pct);
+  if (pct >= 100) ui.setLoading(TEXT.loader.decoding); // dekompresi Draco + menyiapkan gaya
+}
+
+async function prepare(key) {
+  if (cache[key]) return cache[key];
+  const profile = ENGINES[key];
+  loaderEl.classList.remove('is-done', 'is-error');
+  setLoadProgress(0);
+  ui.setLoading(TEXT.engines[key].loading);
+  const engine = await loadEngine(profile.model, setLoadProgress);
+  const parts = applyBlueprintStyle(engine.root, profile.housing);
+  const meshToPart = new Map();
+  for (const [part, meshes] of Object.entries(profile.parts)) for (const m of meshes) meshToPart.set(m, part);
+  cache[key] = {
+    key, profile, engine, parts, meshToPart,
+    effects: createEffects(engine, parts),
+    highlight: createHighlighter(parts),
+  };
+  return cache[key];
+}
+
+/** Ganti mesin yang ditampilkan (memuat modelnya dulu bila belum pernah). */
+async function activate(key, { initial = false } = {}) {
+  if (state.loading || state.key === key) return;
+  state.loading = true;
+  try {
+    const entry = await prepare(key);
+    if (state.selected) select(null);
+    state.hovered = null;
+    if (state.active) scene.remove(state.active.engine.root);
+    state.labels?.destroy();
+
+    state.active = entry;
+    state.key = key;
+    state.focus = 1;
+    for (const k of Object.keys(engineParams)) delete engineParams[k];
+    Object.assign(engineParams, entry.engine.params);
+    scene.add(entry.engine.root);
+    entry.engine.root.updateMatrixWorld(true);
+    frame(entry.engine.root, entry.profile.viewDir, !initial);
+
+    state.labels = createLabels({
+      root: entry.engine.root,
+      camera,
+      container: document.getElementById('callouts'),
+      svg: document.getElementById('callout-lines'),
+      anchors: entry.profile.labels,
+      names: Object.fromEntries(Object.keys(entry.profile.parts).map((p) => [p, TEXT.parts[p].name])),
+      onSelect: (part) => select(state.selected === part ? null : part),
+    });
+    applyToggles();
+    ui.setEngine(key, {
+      sheet: entry.profile.sheet,
+      sheets: String(ENGINE_KEYS.length).padStart(2, '0'),
+      driveToggle: entry.profile.driveToggle,
+    });
+    updateCylinderUI();
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('mesin', URL_NAMES[key]);
+    window.history.replaceState(null, '', url);
+
+    window.__ice = { state, engine: entry.engine, camera, controls, activate }; // untuk debugging
+    setLoadProgress(100);
+    statusEl.textContent = TEXT.status.ready;
+    loaderEl.classList.add('is-done');
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = TEXT.status.error;
+    loaderEl.classList.remove('is-done');
+    loaderEl.classList.add('is-error');
+    ui.setLoading(TEXT.loader.error);
+  } finally {
+    state.loading = false;
+  }
+}
+
+const ui = createUI({
   params: engineParams,
+  engineKeys: ENGINE_KEYS,
   initialSpeed: DEFAULT_SPEED,
+  onEngine: (key) => activate(key),
   onPlayToggle: () => setPlaying(!state.playing),
   onSeek: seek,
+  // Segmen strip ke-j = rentang sudut global j·180°; Power: lompat sedikit setelah TDC agar nyala terlihat
+  onJump: (j) => {
+    const stroke = STROKES[(j - Math.round(focusOffset() / 180) + 4) % 4];
+    seek(j * 180 + (stroke === 'power' ? 4 : 1), false);
+  },
   onSpeed: (x) => { state.speed = x; },
   onToggle: (key, on) => {
-    const root = state.engine?.root;
-    if (key === 'labels') state.labels?.setVisible(on);
-    if (key === 'belt' && root) root.getObjectByName('Timing_Belt').visible = on;
-    if (key === 'housing' && root) for (const n of HOUSING) root.getObjectByName(n).visible = on;
-    state.dirty = true;
+    state.toggles[key] = on;
+    if (state.active) applyToggles();
   },
   onReset: resetView,
   onSelect: select,
+  onFocus: (i) => {
+    state.focus = i;
+    updateCylinderUI();
+  },
 });
+
+// Tombol tampilan mengikuti status awal (label mati di layar kecil)
+document.getElementById('toggle-labels').setAttribute('aria-pressed', String(state.toggles.labels));
 // Hormati pengaturan "kurangi gerakan" di perangkat: mulai dalam keadaan jeda
 setPlaying(!REDUCED_MOTION.matches);
 statusEl.textContent = TEXT.status.loading;
-loader.title.textContent = TEXT.loader.title;
 
-function setLoadProgress(pct) {
-  loader.fill.style.width = `${pct}%`;
-  loader.pct.textContent = `${pct}%`;
-  statusEl.textContent = TEXT.status.loadingPct(pct);
-  if (pct >= 100) loader.title.textContent = TEXT.loader.decoding; // dekompresi Draco + menyiapkan gaya
-}
-
-// Keyboard: spasi = putar/jeda, panah kiri/kanan = geser 5°
+// Keyboard: spasi = putar/jeda, panah kiri/kanan = geser 5°, Esc = tutup info komponen
 window.addEventListener('keydown', (e) => {
-  if (!state.engine || e.target.closest('input, button, summary, a')) return;
+  if (!state.active || e.target.closest('input, button, summary, a')) return;
   if (e.code === 'Space') {
     e.preventDefault();
     setPlaying(!state.playing);
   } else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
-    seek((state.angle + (e.code === 'ArrowRight' ? 5 : -5) + 720) % 720, true);
+    seek(state.angle + (e.code === 'ArrowRight' ? 5 : -5), true);
   } else if (e.code === 'Escape') {
     select(null);
   }
 });
 
-loadEngine(setLoadProgress)
-  .then((engine) => {
-    const parts = applyBlueprintStyle(engine.root);
-    state.effects = createEffects(engine, parts);
-    state.highlight = createHighlighter(parts);
-    scene.add(engine.root);
-    engine.root.updateMatrixWorld(true);
-    state.engine = engine;
+const picker = createPicker({
+  canvas,
+  camera,
+  getRoot: () => (state.loading ? null : state.active?.engine.root),
+  meshToPart: (name) => state.active?.meshToPart.get(name) ?? null,
+  isHousing: (name) => state.active?.profile.housing.includes(name) ?? false,
+  onPick: (part) => select(part),
+  onHover: (part) => {
+    if (part === state.hovered) return;
+    state.hovered = part;
+    refreshHighlight();
+  },
+});
 
-    Object.assign(engineParams, engine.params);
-
-    const names = Object.fromEntries(Object.entries(TEXT.parts).map(([k, p]) => [k, p.name]));
-    state.labels = createLabels({
-      root: engine.root,
-      camera,
-      container: document.getElementById('callouts'),
-      svg: document.getElementById('callout-lines'),
-      names,
-      onSelect: (part) => select(state.selected === part ? null : part),
-    });
-    // Di HP label disembunyikan dulu agar model tidak tertutup
-    if (MOBILE.matches) document.getElementById('toggle-labels').click();
-
-    state.picker = createPicker({
-      canvas,
-      camera,
-      root: engine.root,
-      meshToPart: (name) => MESH_TO_PART.get(name) ?? null,
-      isHousing: (name) => HOUSING.has(name),
-      onPick: (part) => select(part),
-      onHover: (part) => {
-        if (part === state.hovered) return;
-        state.hovered = part;
-        refreshHighlight();
-      },
-    });
-
-    window.__ice = { state, engine, camera, controls }; // untuk debugging di konsol browser
-    setLoadProgress(100);
-    statusEl.textContent = TEXT.status.ready;
-    loader.el.classList.add('is-done');
-  })
-  .catch((err) => {
-    console.error(err);
-    statusEl.textContent = TEXT.status.error;
-    loader.el.classList.add('is-error');
-    loader.title.textContent = TEXT.loader.error;
-  });
+const fromUrl = new URLSearchParams(window.location.search).get('mesin');
+const firstKey = ENGINE_KEYS.find((k) => URL_NAMES[k] === fromUrl) ?? ENGINE_KEYS[0];
+activate(firstKey, { initial: true });
 
 start((dt) => {
-  if (!state.engine) return;
+  if (!state.active) return;
   if (state.playing) {
     state.angle = (state.angle + DEG_PER_SECOND * state.speed * dt) % 720;
     state.dirty = true;
   }
   if (state.dirty) {
-    render();
+    const { engine, effects } = state.active;
+    const pose = engine.setAngle(state.angle);
+    // Perubahan sudut sejak frame lalu, dibungkus ke rentang -360..360 (aman saat lewat 720 -> 0)
+    const dDeg = ((state.angle - state.lastAngle + 1080) % 720) - 360;
+    state.lastAngle = state.angle;
+    ui.update(pose, effects.update(pose, dDeg));
     state.dirty = false;
   }
-  state.picker?.update();
-  state.labels.update(); // label ikut kamera, jadi diperbarui setiap frame
+  picker.update();
+  state.labels?.update(); // label ikut kamera, jadi diperbarui setiap frame
 });

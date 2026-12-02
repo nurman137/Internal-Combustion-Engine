@@ -65,7 +65,7 @@ kerjakan per tahap kecil, dan kirim screenshot hasil setiap tahap.
   untuk teks "Lebih dalam".
 - Fungsi `pose()` di `build_engine.py` adalah referensi kinematika yang sama (dalam koordinat Blender).
 
-## Mesin mobil inline-4 (`public/models/engine_car.glb`) — sedang dikerjakan
+## Mesin mobil inline-4 (`public/models/engine_car.glb`)
 - Dibuat `blender/build_car_engine.py` + `blender/params_car.py`; utilitas geometri bersama di `blender/geom.py`.
   1.497 cc, bore 75 × stroke 84,7, CR 10,5 : 1, DOHC 16 katup, port injection, timing chain, coil-on-plug.
 - Silinder 1 paling depan (sisi timing chain). Komponen per silinder berakhiran `_1.._4`
@@ -80,6 +80,16 @@ kerjakan per tahap kecil, dan kirim screenshot hasil setiap tahap.
 - Jalur partikel: empty `Intake_Flow_i` / `Exhaust_Flow_i` (userData `flow_path`, `flow_radius`).
   Injektor: userData `spray_tip`, `spray_dir` (koordinat Three.js).
 
+## Web: dua mesin
+- `src/engines.js` = profil per mesin (`motor`, `car`): file model, `parts` (kunci TEXT.parts -> nama node),
+  `labels` (jangkar), `viewDir` kamera, `housing`, `drive` (timing belt/chain). Tambah mesin baru = tambah profil.
+- `engine.js` mengenali silinder dari nama node (tanpa akhiran = 1 silinder; `_1.._n`) dan
+  `setAngle(θ)` -> `{ deg, theta, cyls: [kinematika tiap silinder pada sudut lokal] }`.
+- `effects.js`: gas/busi/nyala/partikel per silinder; satu PointLight pindah ke silinder yang menyala.
+- UI: pemilih mesin di kotak judul (`?mesin=motor|mobil` di URL), tabel firing order + silinder fokus
+  (klik baris). Strip I-C-P-E tetap sejajar slider global; urutan langkahnya diputar sesuai offset silinder fokus.
+- Mesin yang sudah dimuat disimpan (cache) -> berpindah kembali instan.
+
 
 ```
 blender/        skrip pembuat model + params
@@ -90,7 +100,8 @@ src/            kode web:
                   blueprint.js (gaya garis tepi, baca token CSS), kinematics.js (rumus gerak),
                   cycle.js (4 langkah), effects.js (warna gas, busi, partikel aliran),
                   ui.js (kontrol + panel penjelasan), labels.js (label anotasi + garis penunjuk),
-                  picking.js (klik/hover komponen), content/id.js (semua teks: langkah & komponen)
+                  picking.js (klik/hover komponen), engines.js (profil mesin motor & mobil),
+                  content/id.js (semua teks: langkah, komponen, mesin)
 index.html, style.css, vite.config.js
 ```
 

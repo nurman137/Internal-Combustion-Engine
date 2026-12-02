@@ -1,4 +1,4 @@
-// Antarmuka: kontrol animasi, strip siklus 4 langkah, tombol tampilan, dan panel penjelasan.
+// Antarmuka: pemilih mesin, kontrol animasi, strip siklus, tombol tampilan, dan panel penjelasan.
 // Semua teks diambil dari content/id.js.
 
 import { STROKES, strokeAt } from './cycle.js';
@@ -7,9 +7,12 @@ import { TEXT } from './content/id.js';
 export const SPEEDS = [0.25, 0.5, 1];
 
 const $ = (id) => document.getElementById(id);
+const T = TEXT;
 
-export function createUI({ params, initialSpeed, onPlayToggle, onSeek, onSpeed, onToggle, onReset, onSelect }) {
-  const T = TEXT;
+export function createUI({
+  params, engineKeys, initialSpeed,
+  onEngine, onPlayToggle, onSeek, onJump, onSpeed, onToggle, onReset, onSelect, onFocus,
+}) {
   const playBtn = $('play');
   const angleInput = $('angle');
   const angleOut = $('angle-value');
@@ -22,27 +25,49 @@ export function createUI({ params, initialSpeed, onPlayToggle, onSeek, onSpeed, 
   speedBox.setAttribute('aria-label', T.controls.speed);
   $('view-tools').setAttribute('aria-label', T.controls.view);
 
-  // --- Kontrol animasi -------------------------------------------------------
+  // --- Pemilih mesin -----------------------------------------------------------
+  $('engine-label').textContent = T.engines.label;
+  const enginePicker = $('engine-picker');
+  enginePicker.setAttribute('aria-label', T.engines.label);
+  const engineBtns = engineKeys.map((key) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip engine-picker__btn';
+    b.textContent = T.engines[key].button;
+    b.addEventListener('click', () => onEngine(key));
+    enginePicker.append(b);
+    return { key, b };
+  });
+
+  // --- Kontrol animasi -----------------------------------------------------------
   playBtn.addEventListener('click', onPlayToggle);
   angleInput.addEventListener('input', () => onSeek(Number(angleInput.value), true));
 
-  // Strip siklus: 4 segmen yang bisa diklik untuk lompat ke awal langkah
-  const segments = STROKES.map((key, i) => {
-    const s = T.strokes[key];
+  // Strip siklus: 4 segmen sejajar slider (sudut crank global). Urutan langkah diputar sesuai
+  // offset silinder yang dijelaskan, sehingga penanda di strip selalu sejajar dengan slider.
+  const segments = [0, 1, 2, 3].map((j) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = `cycle-strip__seg cycle-strip__seg--${key}`;
-    b.innerHTML = `<span class="cycle-strip__short">${s.short}</span><span class="cycle-strip__name">${s.name}</span>`;
-    b.title = T.controls.jumpTo(s.name);
-    b.setAttribute('aria-label', T.controls.jumpTo(s.name));
-    // Power: lompat sedikit setelah TDC agar nyala pembakaran langsung terlihat
-    b.addEventListener('click', () => onSeek(i * 180 + (key === 'power' ? 4 : 1), false));
+    b.addEventListener('click', () => onJump(j));
     strip.append(b);
     return b;
   });
   const marker = document.createElement('span');
   marker.className = 'cycle-strip__marker';
   strip.append(marker);
+  let stripShift = 0; // berapa segmen (180°) langkah silinder fokus tertinggal dari silinder 1
+
+  function renderStrip() {
+    segments.forEach((b, j) => {
+      const key = STROKES[(j - stripShift + 4) % 4];
+      const s = T.strokes[key];
+      b.className = `cycle-strip__seg cycle-strip__seg--${key}`;
+      b.innerHTML = `<span class="cycle-strip__short">${s.short}</span><span class="cycle-strip__name">${s.name}</span>`;
+      b.title = T.controls.jumpTo(s.name);
+      b.setAttribute('aria-label', T.controls.jumpTo(s.name));
+    });
+  }
+  renderStrip();
 
   const speedBtns = SPEEDS.map((x) => {
     const b = document.createElement('button');
@@ -61,14 +86,11 @@ export function createUI({ params, initialSpeed, onPlayToggle, onSeek, onSpeed, 
   }
   setSpeed(initialSpeed);
 
-  // --- Tombol tampilan --------------------------------------------------------
-  const toggles = {
-    labels: $('toggle-labels'),
-    belt: $('toggle-belt'),
-    housing: $('toggle-housing'),
-  };
+  // --- Tombol tampilan -----------------------------------------------------------
+  const toggles = { labels: $('toggle-labels'), drive: $('toggle-belt'), housing: $('toggle-housing') };
+  toggles.labels.textContent = T.controls.labels;
+  toggles.housing.textContent = T.controls.housing;
   for (const [key, btn] of Object.entries(toggles)) {
-    btn.textContent = T.controls[key];
     btn.addEventListener('click', () => {
       const on = btn.getAttribute('aria-pressed') !== 'true';
       btn.setAttribute('aria-pressed', String(on));
@@ -78,11 +100,13 @@ export function createUI({ params, initialSpeed, onPlayToggle, onSeek, onSpeed, 
   $('reset-view').textContent = T.controls.resetView;
   $('reset-view').addEventListener('click', onReset);
 
-  // --- Panel penjelasan -------------------------------------------------------
+  // --- Panel penjelasan ------------------------------------------------------------
   let shownStroke = null;
   let shownPart = null;
   let deeperOpen = false; // ingat status "Lebih dalam" saat berpindah langkah
   let statusEls = null;
+  let firingEls = null;
+  let cyl = { count: 1, offsets: [0], focus: 1, firingOrder: '' };
 
   function deeperBlock(html) {
     if (!html) return '';
@@ -96,16 +120,44 @@ export function createUI({ params, initialSpeed, onPlayToggle, onSeek, onSpeed, 
     });
   }
 
+  function firingTable() {
+    if (cyl.count < 2) return '';
+    const rows = cyl.offsets.map((_, n) => {
+      const i = n + 1;
+      return `<button type="button" class="firing__row${i === cyl.focus ? ' is-focus' : ''}" data-cyl="${i}"
+        aria-label="${T.cylinders.cylinderLabel(i)}" aria-pressed="${i === cyl.focus}">
+        <span class="firing__cyl">${i}</span><span class="firing__stroke" data-f="${i}"></span></button>`;
+    }).join('');
+    return `<section class="firing">
+      <h3 class="label">${T.cylinders.tableTitle} · ${cyl.firingOrder}</h3>
+      <div class="firing__rows">${rows}</div>
+    </section>`;
+  }
+
+  function bindFiring() {
+    firingEls = {};
+    for (const row of panel.querySelectorAll('.firing__row')) {
+      row.addEventListener('click', () => onFocus(Number(row.dataset.cyl)));
+      const i = Number(row.dataset.cyl);
+      firingEls[i] = row.querySelector('.firing__stroke');
+    }
+  }
+
   function renderStroke(key, index) {
     const s = T.strokes[key];
     const st = T.panel.status;
+    const multi = cyl.count > 1;
+    const eyebrow = multi ? `${T.cylinders.short(cyl.focus)} · ${T.panel.stepOf(index)}` : T.panel.stepOf(index);
+    const deeper = [s.deeper?.(params), multi ? T.cylinders.firingNote(cyl.firingOrder) : '']
+      .filter(Boolean).join('');
     panel.dataset.stroke = key;
     panel.innerHTML = `
-      <p class="panel__eyebrow">${T.panel.stepOf(index)}</p>
+      <p class="panel__eyebrow">${eyebrow}</p>
       <h2 class="panel__title"><em>${s.name}</em><span>${s.id}</span></h2>
       <div class="panel__body">${s.summary}</div>
+      ${firingTable()}
       <section class="state">
-        <h3 class="label">${T.panel.statusTitle}</h3>
+        <h3 class="label">${T.panel.statusTitle}${multi ? ` · ${T.cylinders.short(cyl.focus)}` : ''}</h3>
         <dl>
           <div><dt>${st.piston}</dt><dd data-s="piston"></dd></div>
           <div><dt>${st.intake}</dt><dd data-s="intake"></dd></div>
@@ -113,9 +165,10 @@ export function createUI({ params, initialSpeed, onPlayToggle, onSeek, onSpeed, 
           <div><dt>${st.spark}</dt><dd data-s="spark"></dd></div>
         </dl>
       </section>
-      ${deeperBlock(s.deeper?.(params))}
+      ${deeperBlock(deeper)}
       <p class="panel__hint">${T.panel.hint}</p>`;
     statusEls = Object.fromEntries([...panel.querySelectorAll('[data-s]')].map((el) => [el.dataset.s, el]));
+    bindFiring();
     bindDeeper();
   }
 
@@ -129,12 +182,12 @@ export function createUI({ params, initialSpeed, onPlayToggle, onSeek, onSpeed, 
       ${deeperBlock(p.deeper ? `<p>${p.deeper(params)}</p>` : '')}
       <button type="button" class="btn panel__back">${T.panel.back}</button>`;
     statusEls = null;
+    firingEls = null;
     panel.querySelector('.panel__back').addEventListener('click', () => onSelect(null));
     bindDeeper();
   }
 
-  function setStatus(key, text, tone) {
-    const el = statusEls?.[key];
+  function setText(el, text, tone) {
     if (!el || (el.textContent === text && el.dataset.tone === tone)) return;
     el.textContent = text;
     el.dataset.tone = tone;
@@ -146,6 +199,27 @@ export function createUI({ params, initialSpeed, onPlayToggle, onSeek, onSpeed, 
       playBtn.setAttribute('aria-pressed', String(on));
     },
 
+    /** Mesin aktif: judul gambar, nomor lembar, tombol pemilih, label tombol penggerak camshaft. */
+    setEngine(key, { sheet, sheets, driveToggle }) {
+      for (const { key: k, b } of engineBtns) b.setAttribute('aria-pressed', String(k === key));
+      $('drawing-title').textContent = T.engines[key].title;
+      $('sheet').textContent = `${sheet} / ${sheets}`;
+      toggles.drive.textContent = T.controls[driveToggle];
+      shownStroke = null;
+    },
+
+    /** Info silinder mesin aktif + silinder yang sedang dijelaskan (fokus). */
+    setCylinders({ count, offsets, focus, firingOrder }) {
+      cyl = { count, offsets, focus, firingOrder: firingOrder ?? '' };
+      stripShift = Math.round((offsets[focus - 1] ?? 0) / 180) % 4;
+      renderStrip();
+      shownStroke = null; // render ulang panel
+    },
+
+    setLoading(text) {
+      $('loader-title').textContent = text;
+    },
+
     /** Tampilkan info komponen (key dari TEXT.parts) atau kembali ke penjelasan siklus (null). */
     showPart(key) {
       shownPart = key;
@@ -153,28 +227,43 @@ export function createUI({ params, initialSpeed, onPlayToggle, onSeek, onSpeed, 
       if (key) renderPart(key);
     },
 
-    /** Dipanggil setiap kali sudut berubah. k = hasil kinematika, fx = status efek. */
-    update(k, fx) {
-      const d = k.deg;
-      const s = strokeAt(d);
-      angleInput.value = Math.round(d);
-      angleOut.textContent = `${String(Math.round(d)).padStart(3, '0')}°`;
-      marker.style.left = `${(d / 720) * 100}%`;
-      segments.forEach((b, i) => b.classList.toggle('is-current', i === s.index));
+    /**
+     * Dipanggil setiap kali sudut berubah.
+     * @param pose  hasil engine.setAngle ({ deg, cyls: [...] })
+     * @param fx    status efek per silinder ([{ spark, flame }])
+     */
+    update(pose, fx) {
+      const g = pose.deg;
+      angleInput.value = Math.round(g);
+      angleOut.textContent = `${String(Math.round(g)).padStart(3, '0')}°`;
+      marker.style.left = `${(g / 720) * 100}%`;
+      const seg = Math.min(3, Math.floor(g / 180));
+      segments.forEach((b, j) => b.classList.toggle('is-current', j === seg));
 
       if (shownPart) return;
+      const k = pose.cyls[cyl.focus - 1];
+      const f = fx[cyl.focus - 1];
+      const s = strokeAt(k.deg);
       if (shownStroke !== s.key) {
         shownStroke = s.key;
         renderStroke(s.key, s.index);
       }
       const v = T.panel.values;
-      const crank = d % 360;
+      const crank = k.deg % 360;
       const piston = crank < 2 || crank > 358 ? v.tdc : Math.abs(crank - 180) < 2 ? v.bdc
         : crank < 180 ? v.down : v.up;
-      setStatus('piston', piston, 'plain');
-      setStatus('intake', k.intakeLift > 0.05 ? v.open : v.closed, k.intakeLift > 0.05 ? 'mixture' : 'off');
-      setStatus('exhaust', k.exhaustLift > 0.05 ? v.open : v.closed, k.exhaustLift > 0.05 ? 'exhaust' : 'off');
-      setStatus('spark', fx.spark > 0 || fx.flame > 0.3 ? v.on : v.off, fx.spark > 0 || fx.flame > 0.3 ? 'combustion' : 'off');
+      const firing = f.spark > 0 || f.flame > 0.3;
+      setText(statusEls?.piston, piston, 'plain');
+      setText(statusEls?.intake, k.intakeLift > 0.05 ? v.open : v.closed, k.intakeLift > 0.05 ? 'mixture' : 'off');
+      setText(statusEls?.exhaust, k.exhaustLift > 0.05 ? v.open : v.closed, k.exhaustLift > 0.05 ? 'exhaust' : 'off');
+      setText(statusEls?.spark, firing ? v.on : v.off, firing ? 'combustion' : 'off');
+
+      if (firingEls) {
+        pose.cyls.forEach((kc, n) => {
+          const key = strokeAt(kc.deg).key;
+          setText(firingEls[n + 1], T.strokes[key].name, key);
+        });
+      }
     },
   };
 }

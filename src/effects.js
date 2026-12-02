@@ -84,116 +84,134 @@ function createFlow(portNode, color, count, dotTex) {
   return { points, update };
 }
 
+/** Warna & opasitas gas di silinder untuk sudut lokal `d` (0–720). */
+function gasLook(d, C, out) {
+  if (d < 180) {
+    // Intake: campuran udara-bahan bakar mulai mengisi silinder
+    out.color.copy(C.mixture);
+    out.opacity = 0.22 + 0.28 * (d / 180);
+  } else if (d < SPARK.peak) {
+    // Compression: campuran dipadatkan, terlihat makin pekat
+    out.color.copy(C.mixture);
+    out.opacity = 0.5 + 0.3 * ((d - 180) / (SPARK.peak - 180));
+  } else if (d < 540) {
+    // Power: menyala oranye, lalu mendingin menjadi gas buang
+    const ignite = clamp01((d - SPARK.peak) / FLAME.grow);
+    const cool = smoothstep(FLAME.fadeStart, 540, d);
+    out.color.copy(C.mixture).lerp(C.combustion, ignite).lerp(C.exhaust, cool);
+    out.opacity = 0.8 + 0.15 * ignite - 0.3 * cool;
+  } else {
+    // Exhaust: gas buang didorong keluar, makin tipis
+    out.color.copy(C.exhaust);
+    out.opacity = 0.65 - 0.43 * ((d - 540) / 180);
+  }
+  return out;
+}
+
+/** Kilatan busi (0..1): segitiga naik-turun di sekitar SPARK.peak. */
+function sparkAmount(d) {
+  if (d < SPARK.start || d > SPARK.end) return 0;
+  return d < SPARK.peak
+    ? (d - SPARK.start) / (SPARK.peak - SPARK.start)
+    : 1 - (d - SPARK.peak) / (SPARK.end - SPARK.peak);
+}
+
+/** Nyala pembakaran (0..1): kuat setelah percikan lalu meredup. */
+function flameAmount(d) {
+  if (d < SPARK.peak || d >= FLAME.glowEnd) return 0;
+  return clamp01((d - SPARK.peak) / 6) * (1 - (d - SPARK.peak) / (FLAME.glowEnd - SPARK.peak)) ** 2;
+}
+
 export function createEffects(engine, parts) {
-  const { root, params } = engine;
+  const { root, params, cylinders } = engine;
   const C = {
     mixture: cssColor('--bp-mixture').color,
     combustion: cssColor('--bp-combustion').color,
     exhaust: cssColor('--bp-exhaust').color,
   };
-
-  // --- Gas di ruang bakar ---------------------------------------------------
-  const gasMats = ['Combustion_Gas', 'Combustion_Gas_Dome'].map((n) => parts.get(n).fill);
-
-  function gasLook(d) {
-    const color = new THREE.Color();
-    let opacity;
-    if (d < 180) {
-      // Intake: campuran udara-bahan bakar mulai mengisi silinder
-      color.copy(C.mixture);
-      opacity = 0.22 + 0.28 * (d / 180);
-    } else if (d < SPARK.peak) {
-      // Compression: campuran dipadatkan, terlihat makin pekat
-      color.copy(C.mixture);
-      opacity = 0.5 + 0.3 * ((d - 180) / (SPARK.peak - 180));
-    } else if (d < 540) {
-      // Power: menyala oranye, lalu mendingin menjadi gas buang
-      const ignite = clamp01((d - SPARK.peak) / FLAME.grow);
-      const cool = smoothstep(FLAME.fadeStart, 540, d);
-      color.copy(C.mixture).lerp(C.combustion, ignite).lerp(C.exhaust, cool);
-      opacity = 0.8 + 0.15 * ignite - 0.3 * cool;
-    } else {
-      // Exhaust: gas buang didorong keluar, makin tipis
-      color.copy(C.exhaust);
-      opacity = 0.65 - 0.43 * ((d - 540) / 180);
-    }
-    return { color, opacity };
-  }
-
-  // --- Busi & cahaya pembakaran --------------------------------------------
-  const plug = root.getObjectByName('Spark_Plug');
-  const sparkPos = plug.position.clone().add(new THREE.Vector3(0, -2.4, 0)); // celah elektroda
-
   const sparkTex = glowTexture([
     [0, token('--bp-line')], [0.15, token('--bp-highlight')], [0.45, token('--bp-combustion')], [1, 'transparent'],
   ]);
-  const spark = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: sparkTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false,
-  }));
-  spark.position.copy(sparkPos);
-  spark.renderOrder = 4;
-  spark.raycast = () => {};
-
   const flameTex = glowTexture([[0, token('--bp-combustion')], [1, 'transparent']]);
-  const flame = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: flameTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false,
-  }));
-  flame.position.set(0, params.deck_z - 4, 0);
-  flame.renderOrder = 4;
-  flame.raycast = () => {};
-
-  const light = new THREE.PointLight(C.combustion, 0, 260, 1);
-  light.position.copy(sparkPos);
-
-  root.add(spark, flame, light);
-
-  // --- Aliran gas -----------------------------------------------------------
   const dotTex = glowTexture([[0, token('--bp-line')], [0.35, token('--bp-line')], [1, 'transparent']]);
-  const intake = createFlow(root.getObjectByName('Intake_Port'), C.mixture, 90, dotTex);
-  const exhaust = createFlow(root.getObjectByName('Exhaust_Port'), C.exhaust, 90, dotTex);
-  root.add(intake.points, exhaust.points);
+
+  function glowSprite(tex) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: tex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false,
+    }));
+    sp.renderOrder = 4;
+    sp.raycast = () => {};
+    sp.visible = false;
+    return sp;
+  }
+
+  // Mesin banyak silinder: partikel per jalur dikurangi agar tetap ringan
+  const perFlow = cylinders.length > 1 ? 60 : 90;
+
+  const fx = cylinders.map((c) => {
+    const sparkPos = c.plug.position.clone().add(new THREE.Vector3(0, -2.4, 0)); // celah elektroda
+    const spark = glowSprite(sparkTex);
+    spark.position.copy(sparkPos);
+    const flame = glowSprite(flameTex);
+    flame.position.set(c.gas.position.x, params.deck_z - 4, c.gas.position.z);
+    root.add(spark, flame);
+
+    const flows = {};
+    if (c.intakeFlow) flows.intake = createFlow(c.intakeFlow, C.mixture, perFlow, dotTex);
+    if (c.exhaustFlow) flows.exhaust = createFlow(c.exhaustFlow, C.exhaust, perFlow, dotTex);
+    for (const f of Object.values(flows)) root.add(f.points);
+
+    const gasMats = [c.gas.name, c.dome?.name].filter(Boolean).map((n) => parts.get(n)?.fill).filter(Boolean);
+    return { c, sparkPos, spark, flame, flows, gasMats };
+  });
+
+  // Satu cahaya pembakaran: pindah ke silinder yang sedang menyala (hanya satu pada satu waktu)
+  const light = new THREE.PointLight(C.combustion, 0, 260 * (params.bore / 50), 1);
+  root.add(light);
+
+  const look = { color: new THREE.Color(), opacity: 1 };
+  const vmax = params.valve_lift;
 
   /**
    * Perbarui semua efek.
-   * @param k      hasil kinematika (deg, intakeLift, exhaustLift, ...)
+   * @param state  hasil engine.setAngle: { cyls: [kinematika per silinder dengan sudut lokal] }
    * @param dDeg   perubahan sudut sejak frame sebelumnya (bisa negatif saat slider digeser mundur)
+   * @returns      status per silinder: [{ spark, flame }]
    */
-  function update(k, dDeg) {
-    const d = k.deg;
+  function update(state, dDeg) {
+    let brightest = 0;
+    const out = fx.map((f, i) => {
+      const k = state.cyls[i];
+      const d = k.deg;
 
-    const { color, opacity } = gasLook(d);
-    for (const m of gasMats) {
-      m.color.copy(color);
-      m.opacity = opacity;
-    }
+      gasLook(d, C, look);
+      for (const m of f.gasMats) {
+        m.color.copy(look.color);
+        m.opacity = look.opacity;
+      }
 
-    // Kilatan busi: segitiga naik-turun di sekitar SPARK.peak
-    const s = d >= SPARK.start && d <= SPARK.end
-      ? (d < SPARK.peak
-        ? (d - SPARK.start) / (SPARK.peak - SPARK.start)
-        : 1 - (d - SPARK.peak) / (SPARK.end - SPARK.peak))
-      : 0;
-    // Nyala pembakaran: kuat setelah percikan lalu meredup
-    const g = d >= SPARK.peak && d < FLAME.glowEnd
-      ? clamp01((d - SPARK.peak) / 6) * (1 - (d - SPARK.peak) / (FLAME.glowEnd - SPARK.peak)) ** 2
-      : 0;
-    const flicker = g > 0 ? 0.85 + 0.15 * Math.random() : 1;
+      const s = sparkAmount(d);
+      const g = flameAmount(d);
+      const flicker = g > 0 ? 0.85 + 0.15 * Math.random() : 1;
+      f.spark.visible = s > 0;
+      f.spark.scale.setScalar((10 + 40 * s) * (params.bore / 50));
+      f.spark.material.opacity = s;
+      f.flame.visible = g > 0.01;
+      f.flame.scale.setScalar(params.bore * (0.5 + 0.6 * g));
+      f.flame.material.opacity = 0.9 * g * flicker;
 
-    spark.visible = s > 0;
-    spark.scale.setScalar(10 + 40 * s);
-    spark.material.opacity = s;
+      const glow = 260 * s + 160 * g * flicker; // satuan fisik three.js; jarak dalam mm
+      if (glow > brightest) {
+        brightest = glow;
+        light.position.copy(f.sparkPos);
+      }
 
-    flame.visible = g > 0.01;
-    flame.scale.setScalar(params.bore * (0.5 + 0.6 * g));
-    flame.material.opacity = 0.9 * g * flicker;
-
-    light.intensity = 260 * s + 160 * g * flicker; // satuan fisik three.js; jarak dalam mm
-
-    const vmax = params.valve_lift;
-    intake.update(dDeg * FLOW_PER_DEG * (k.intakeLift / vmax), k.intakeLift / vmax);
-    exhaust.update(dDeg * FLOW_PER_DEG * (k.exhaustLift / vmax), k.exhaustLift / vmax);
-
-    return { spark: s, flame: g };
+      f.flows.intake?.update(dDeg * FLOW_PER_DEG * (k.intakeLift / vmax), k.intakeLift / vmax);
+      f.flows.exhaust?.update(dDeg * FLOW_PER_DEG * (k.exhaustLift / vmax), k.exhaustLift / vmax);
+      return { spark: s, flame: g };
+    });
+    light.intensity = brightest * (params.bore / 50) ** 2;
+    return out;
   }
 
   return { update };
