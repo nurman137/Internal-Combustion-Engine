@@ -22,6 +22,8 @@
 
   /* Warna informasi (dipakai hemat) */
   --bp-mixture: #6fc3ff;      /* air-fuel mixture */
+  --bp-air: #b5ecff;          /* udara bersih (mesin diesel: scavenge air) */
+  --bp-fuel: #ffe08a;         /* semprotan solar */
   --bp-combustion: #ff8a3d;   /* combustion */
   --bp-exhaust: #9aa5b1;      /* exhaust gas */
   --bp-highlight: #ffd23f;    /* komponen yang disorot */
@@ -497,6 +499,8 @@ body {
 .state dd[data-tone="mixture"] { color: var(--bp-mixture); }
 .state dd[data-tone="exhaust"] { color: var(--bp-exhaust); }
 .state dd[data-tone="combustion"] { color: var(--bp-combustion); }
+.state dd[data-tone="air"] { color: var(--bp-air); }
+.state dd[data-tone="fuel"] { color: var(--bp-fuel); }
 
 /* Tabel firing order (mesin banyak silinder) */
 .firing {
@@ -509,7 +513,7 @@ body {
 
 .firing__rows {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
   gap: 4px;
 }
 
@@ -558,6 +562,8 @@ body {
 .firing__stroke[data-tone="compression"] { color: var(--bp-mixture); }
 .firing__stroke[data-tone="power"] { color: var(--bp-combustion); }
 .firing__stroke[data-tone="exhaust"] { color: var(--bp-exhaust); }
+.firing__stroke[data-tone="blowdown"] { color: var(--bp-exhaust); }
+.firing__stroke[data-tone="scavenge"] { color: var(--bp-air); }
 
 /* Kotak "Lebih dalam" */
 .deeper {
@@ -641,11 +647,14 @@ body {
 /* Strip 4 langkah di atas slider */
 .cycle-strip {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  height: 24px;
 }
 
 .cycle-strip__seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
   display: flex;
   align-items: baseline;
   gap: 6px;
@@ -663,12 +672,14 @@ body {
 }
 
 .cycle-strip__seg + .cycle-strip__seg {
-  border-left: none;
+  margin-left: -1px; /* garis batas antar-segmen tidak dobel */
 }
 
 .cycle-strip__seg--intake,
 .cycle-strip__seg--compression { border-bottom-color: var(--bp-mixture); }
 .cycle-strip__seg--power { border-bottom-color: var(--bp-combustion); }
+.cycle-strip__seg--blowdown { border-bottom-color: var(--bp-exhaust); }
+.cycle-strip__seg--scavenge { border-bottom-color: var(--bp-air); }
 .cycle-strip__seg--exhaust { border-bottom-color: var(--bp-exhaust); }
 
 .cycle-strip__short {

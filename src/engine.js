@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader, DRACO_GLTF_CONFIG } from 'three/addons/loaders/DRACOLoader.js';
 import { createKinematics } from './kinematics.js';
+import { createCycle } from './cycle.js';
 
 // Model dikompres Draco (scripts/compress-model.mjs); dekoder ikut dikemas Vite dari paket three
 const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG));
@@ -28,10 +29,16 @@ export async function loadEngine(modelPath, onProgress) {
   const count = params.cylinders ?? 1;
   const offsets = params.cyl_offsets ?? [0];
   const sfx = (i) => (count > 1 ? `_${i}` : '');
-  const solve = createKinematics(params);
+  const cycle = createCycle(params);
+  const solve = createKinematics(params, cycle);
 
   const crank = need(root, 'Crankshaft');
-  const cams = [need(root, 'Camshaft_Intake'), need(root, 'Camshaft_Exhaust')];
+  // Mesin 4-tak punya camshaft intake & exhaust; mesin kapal 2-tak hanya camshaft exhaust
+  const cams = ['Camshaft_Intake', 'Camshaft_Exhaust', 'Camshaft'].map((n) => root.getObjectByName(n)).filter(Boolean);
+  if (!cams.length) throw new Error('Camshaft tidak ditemukan di model');
+  // Rotor turbocharger (opsional): berputar jauh lebih cepat dari crankshaft (rasio di userData, bilangan bulat
+  // agar putaran tetap mulus saat sudut kembali ke 0)
+  const turbo = root.getObjectByName('Turbo_Rotor');
 
   // --- Silinder ---------------------------------------------------------------
   const cylinders = [];
@@ -49,9 +56,12 @@ export async function loadEngine(modelPath, onProgress) {
       rodZ: rod.position.z, // posisi silinder di sepanjang crankshaft
       gas: need(root, `Combustion_Gas${sfx(i)}`),
       dome: root.getObjectByName(`Combustion_Gas_Dome${sfx(i)}`),
-      plug: need(root, `Spark_Plug${sfx(i)}`),
-      injector: root.getObjectByName(`Injector${sfx(i)}`),
+      // Busi (bensin) opsional; mesin diesel memakai injektor (bisa lebih dari satu per silinder: _1a, _1b)
+      plug: root.getObjectByName(`Spark_Plug${sfx(i)}`),
+      injectors: [`Injector${sfx(i)}`, `Injector${sfx(i)}a`, `Injector${sfx(i)}b`]
+        .map((n) => root.getObjectByName(n)).filter(Boolean),
       intakeFlow: flowNode('Intake'),
+      scavengeFlow: flowNode('Scavenge'),
       exhaustFlow: flowNode('Exhaust'),
       valves: [],
     });
@@ -73,13 +83,14 @@ export async function loadEngine(modelPath, onProgress) {
   });
 
   /**
-   * Terapkan pose untuk sudut crank global `deg` (0–720).
+   * Terapkan pose untuk sudut crank global `deg` (0..panjang siklus: 720 untuk 4-tak, 360 untuk 2-tak).
    * Mengembalikan { deg, theta, cyls: [hasil kinematika tiap silinder dengan sudut lokalnya] }.
    */
   function setAngle(deg) {
     const g = solve(deg);
     crank.rotation.z = -g.theta;
-    for (const c of cams) c.rotation.z = -g.theta / 2;
+    for (const c of cams) c.rotation.z = -g.theta * cycle.camRatio;
+    if (turbo) turbo.rotation.z = -g.theta * (params.turbo_ratio ?? 30);
 
     const cyls = cylinders.map((c) => {
       const k = solve(deg - c.offset); // sudut lokal: φ = θ − offset
@@ -109,5 +120,5 @@ export async function loadEngine(modelPath, onProgress) {
     });
   }
 
-  return { root, params, cylinders, setAngle, dispose };
+  return { root, params, cycle, cylinders, setAngle, dispose };
 }

@@ -73,6 +73,8 @@ export const TEXT = {
       intake: 'Katup intake',
       exhaust: 'Katup exhaust',
       spark: 'Busi',
+      ports: 'Scavenge ports',
+      injection: 'Injektor',
     },
     values: {
       down: 'turun ↓',
@@ -80,6 +82,7 @@ export const TEXT = {
       open: 'buka',
       closed: 'tutup',
       on: 'menyala',
+      spraying: 'menyemprot',
       off: '—',
       tdc: 'TDC',
       bdc: 'BDC',
@@ -136,6 +139,56 @@ export const TEXT = {
       deeper: () => `<p>Satu siklus lengkap = 4 langkah = <strong>2 putaran crankshaft (720°)</strong>.</p>
         <p>Setiap katup hanya membuka sekali per siklus, karena itu <em>camshaft</em> berputar setengah kecepatan
         crankshaft. Perhatikan pulley camshaft pada <em>timing belt</em> yang dua kali lebih besar dari pulley crankshaft.</p>`,
+    },
+  },
+
+  // Fase mesin diesel 2-tak (mesin kapal): satu siklus = satu putaran crankshaft (360°).
+  // Sudut kejadian dihitung dari geometri model, jadi angkanya diambil dari parameter mesin `p`.
+  strokesDiesel: {
+    power: {
+      name: 'Power',
+      id: 'Pembakaran & usaha',
+      short: 'P',
+      summary: `<p>Tepat di sekitar <em>TDC</em>, <em>fuel injector</em> menyemprotkan solar ke udara yang sudah
+        dimampatkan sampai sangat panas. Solar <strong>langsung terbakar sendiri</strong> tanpa busi
+        (<em>compression ignition</em>). Tekanan gas mendorong piston turun.</p>`,
+      deeper: (p) => `<p>Udara dimampatkan dengan <em>compression ratio</em> ±${n0(p.compression_ratio)} : 1 sehingga
+        suhunya melewati 500 °C — di atas titik nyala sendiri solar. Karena itu mesin diesel tidak perlu busi.</p>
+        <p>Pada mesin 2-tak, setiap putaran crankshaft menghasilkan satu langkah usaha di setiap silinder
+        (mesin 4-tak: sekali tiap dua putaran).</p>`,
+    },
+    blowdown: {
+      name: 'Exhaust',
+      id: 'Buang (blowdown)',
+      short: 'E',
+      summary: `<p>Sebelum piston mencapai bawah, <em>exhaust valve</em> besar di atas silinder dibuka.
+        Gas buang yang masih bertekanan tinggi <strong>menyembur keluar</strong> ke <em>exhaust receiver</em>
+        dan memutar <em>turbocharger</em>.</p>`,
+      deeper: (p) => `<p>Katup buang membuka ±${n0(p.exhaust_open_start)}° setelah TDC, sebelum <em>scavenge ports</em>
+        terbuka (±${n0(p.ports_open)}°). Dengan begitu tekanan di silinder sudah turun saat udara bersih mulai
+        masuk, sehingga gas buang tidak berbalik ke saluran udara.</p>`,
+    },
+    scavenge: {
+      name: 'Scavenging',
+      id: 'Pembilasan',
+      short: 'S',
+      summary: `<p>Piston turun melewati <em>scavenge ports</em> — deretan lubang di dinding bawah silinder.
+        Udara bersih bertekanan dari <em>turbocharger</em> masuk dan <strong>mendorong sisa gas buang ke atas</strong>
+        keluar lewat katup buang. Aliran searah dari bawah ke atas ini disebut <em>uniflow scavenging</em>.</p>`,
+      deeper: (p) => `<p>Port terbuka dari ±${n0(p.ports_open)}° sampai ±${n0(p.ports_close)}° — ditentukan oleh posisi
+        piston sendiri, tanpa katup. Katup buang menutup sedikit kemudian (±${n0(p.exhaust_open_end)}°).</p>
+        <p>Pada mesin 2-tak kecil (sepeda motor lama), udara masuk lewat ruang engkol; mesin kapal memakai
+        <em>turbocharger</em> dan <em>scavenge air receiver</em> sehingga oli dan udara terpisah.</p>`,
+    },
+    compression: {
+      name: 'Compression',
+      id: 'Kompresi',
+      short: 'C',
+      summary: `<p>Port sudah tertutup oleh piston dan katup buang menutup. Piston naik dan
+        <strong>memampatkan udara</strong> sampai sangat panas, siap untuk semprotan solar berikutnya.</p>`,
+      deeper: () => `<p>Yang dimampatkan hanya udara (bukan campuran udara-bahan bakar seperti mesin bensin),
+        jadi tidak ada risiko campuran terbakar sebelum waktunya. Itulah sebabnya mesin diesel bisa memakai
+        <em>compression ratio</em> jauh lebih tinggi — dan lebih hemat bahan bakar.</p>`,
     },
   },
 

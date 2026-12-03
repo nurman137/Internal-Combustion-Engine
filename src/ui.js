@@ -1,7 +1,7 @@
 // Antarmuka: pemilih mesin, kontrol animasi, strip siklus, tombol tampilan, dan panel penjelasan.
 // Semua teks diambil dari content/id.js.
 
-import { STROKES, strokeAt } from './cycle.js';
+import { phaseAt, wrap } from './cycle.js';
 import { TEXT } from './content/id.js';
 
 export const SPEEDS = [0.25, 0.5, 1];
@@ -43,31 +43,42 @@ export function createUI({
   playBtn.addEventListener('click', onPlayToggle);
   angleInput.addEventListener('input', () => onSeek(Number(angleInput.value), true));
 
-  // Strip siklus: 4 segmen sejajar slider (sudut crank global). Urutan langkah diputar sesuai
-  // offset silinder yang dijelaskan, sehingga penanda di strip selalu sejajar dengan slider.
-  const segments = [0, 1, 2, 3].map((j) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.addEventListener('click', () => onJump(j));
-    strip.append(b);
-    return b;
-  });
+  // Strip siklus: segmen fase sejajar slider (sudut crank global, 0..panjang siklus). Fase silinder yang
+  // dijelaskan digeser sebesar offset-nya, jadi penanda di strip selalu sejajar dengan slider.
+  // Fase yang melewati titik 0° dipecah dua.
   const marker = document.createElement('span');
   marker.className = 'cycle-strip__marker';
   strip.append(marker);
-  let stripShift = 0; // berapa segmen (180°) langkah silinder fokus tertinggal dari silinder 1
+  let segments = []; // { b, start, end }
 
   function renderStrip() {
-    segments.forEach((b, j) => {
-      const key = STROKES[(j - stripShift + 4) % 4];
-      const s = T.strokes[key];
-      b.className = `cycle-strip__seg cycle-strip__seg--${key}`;
-      b.innerHTML = `<span class="cycle-strip__short">${s.short}</span><span class="cycle-strip__name">${s.name}</span>`;
-      b.title = T.controls.jumpTo(s.name);
-      b.setAttribute('aria-label', T.controls.jumpTo(s.name));
-    });
+    for (const s of segments) s.b.remove();
+    segments = [];
+    const len = cyl.cycle.length;
+    const off = cyl.offsets[cyl.focus - 1] ?? 0;
+    for (const ph of cyl.cycle.phases) {
+      const start = wrap(ph.start + off, len);
+      const end = start + (ph.end - ph.start);
+      const pieces = end > len + 0.01 ? [[start, len], [0, end - len]] : [[start, Math.min(end, len)]];
+      for (const [a, b2] of pieces) {
+        const s = S()[ph.key];
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `cycle-strip__seg cycle-strip__seg--${ph.key}`;
+        b.style.left = `${(a / len) * 100}%`;
+        b.style.width = `${((b2 - a) / len) * 100}%`;
+        b.innerHTML = `<span class="cycle-strip__short">${s.short}</span><span class="cycle-strip__name">${s.name}</span>`;
+        b.title = T.controls.jumpTo(s.name);
+        b.setAttribute('aria-label', T.controls.jumpTo(s.name));
+        // Lompat ke awal fase (fase pembakaran: sedikit setelah TDC agar nyala langsung terlihat)
+        const startOfPhase = wrap(ph.start + off, len);
+        const pad = ph.key === cyl.cycle.firePhase ? 4 : 1;
+        b.addEventListener('click', () => onJump(wrap(startOfPhase + pad, len)));
+        strip.insertBefore(b, marker);
+        segments.push({ b, start: a, end: b2 });
+      }
+    }
   }
-  renderStrip();
 
   const speedBtns = SPEEDS.map((x) => {
     const b = document.createElement('button');
@@ -106,7 +117,10 @@ export function createUI({
   let deeperOpen = false; // ingat status "Lebih dalam" saat berpindah langkah
   let statusEls = null;
   let firingEls = null;
-  let cyl = { count: 1, offsets: [0], focus: 1, firingOrder: '' };
+  let cyl = { count: 1, offsets: [0], focus: 1, firingOrder: '', cycle: null };
+  // Teks fase sesuai jenis siklus: 4-tak bensin atau 2-tak diesel
+  const S = () => (cyl.cycle?.kind === '2T' ? T.strokesDiesel : T.strokes);
+  const is2T = () => cyl.cycle?.kind === '2T';
 
   function deeperBlock(html) {
     if (!html) return '';
@@ -128,7 +142,7 @@ export function createUI({
         aria-label="${T.cylinders.cylinderLabel(i)}" aria-pressed="${i === cyl.focus}">
         <span class="firing__cyl">${i}</span><span class="firing__stroke" data-f="${i}"></span></button>`;
     }).join('');
-    return `<section class="firing">
+    return `<section class="firing" style="--cols: ${Math.min(cyl.count, 6)}">
       <h3 class="label">${T.cylinders.tableTitle} · ${cyl.firingOrder}</h3>
       <div class="firing__rows">${rows}</div>
     </section>`;
@@ -144,8 +158,10 @@ export function createUI({
   }
 
   function renderStroke(key, index) {
-    const s = T.strokes[key];
+    const s = S()[key];
     const st = T.panel.status;
+    // Baris status: 4-tak = katup intake & busi; 2-tak diesel = scavenge ports & injektor
+    const rows = is2T() ? ['piston', 'ports', 'exhaust', 'injection'] : ['piston', 'intake', 'exhaust', 'spark'];
     const multi = cyl.count > 1;
     const eyebrow = multi ? `${T.cylinders.short(cyl.focus)} · ${T.panel.stepOf(index)}` : T.panel.stepOf(index);
     const deeper = [s.deeper?.(params), multi ? T.cylinders.firingNote(cyl.firingOrder) : '']
@@ -159,10 +175,7 @@ export function createUI({
       <section class="state">
         <h3 class="label">${T.panel.statusTitle}${multi ? ` · ${T.cylinders.short(cyl.focus)}` : ''}</h3>
         <dl>
-          <div><dt>${st.piston}</dt><dd data-s="piston"></dd></div>
-          <div><dt>${st.intake}</dt><dd data-s="intake"></dd></div>
-          <div><dt>${st.exhaust}</dt><dd data-s="exhaust"></dd></div>
-          <div><dt>${st.spark}</dt><dd data-s="spark"></dd></div>
+          ${rows.map((r) => `<div><dt>${st[r]}</dt><dd data-s="${r}"></dd></div>`).join('')}
         </dl>
       </section>
       ${deeperBlock(deeper)}
@@ -209,9 +222,9 @@ export function createUI({
     },
 
     /** Info silinder mesin aktif + silinder yang sedang dijelaskan (fokus). */
-    setCylinders({ count, offsets, focus, firingOrder }) {
-      cyl = { count, offsets, focus, firingOrder: firingOrder ?? '' };
-      stripShift = Math.round((offsets[focus - 1] ?? 0) / 180) % 4;
+    setCylinders({ count, offsets, focus, firingOrder, cycle }) {
+      cyl = { count, offsets, focus, firingOrder: firingOrder ?? '', cycle };
+      angleInput.max = String(cycle.length - 1);
       renderStrip();
       shownStroke = null; // render ulang panel
     },
@@ -230,20 +243,19 @@ export function createUI({
     /**
      * Dipanggil setiap kali sudut berubah.
      * @param pose  hasil engine.setAngle ({ deg, cyls: [...] })
-     * @param fx    status efek per silinder ([{ spark, flame }])
+     * @param fx    status efek per silinder ([{ ignite, flame }])
      */
     update(pose, fx) {
       const g = pose.deg;
       angleInput.value = Math.round(g);
       angleOut.textContent = `${String(Math.round(g)).padStart(3, '0')}°`;
-      marker.style.left = `${(g / 720) * 100}%`;
-      const seg = Math.min(3, Math.floor(g / 180));
-      segments.forEach((b, j) => b.classList.toggle('is-current', j === seg));
+      marker.style.left = `${(g / cyl.cycle.length) * 100}%`;
+      for (const sg of segments) sg.b.classList.toggle('is-current', g >= sg.start && g < sg.end);
 
       if (shownPart) return;
       const k = pose.cyls[cyl.focus - 1];
       const f = fx[cyl.focus - 1];
-      const s = strokeAt(k.deg);
+      const s = phaseAt(cyl.cycle, k.deg);
       if (shownStroke !== s.key) {
         shownStroke = s.key;
         renderStroke(s.key, s.index);
@@ -252,16 +264,18 @@ export function createUI({
       const crank = k.deg % 360;
       const piston = crank < 2 || crank > 358 ? v.tdc : Math.abs(crank - 180) < 2 ? v.bdc
         : crank < 180 ? v.down : v.up;
-      const firing = f.spark > 0 || f.flame > 0.3;
+      const firing = f.ignite > 0 || (!is2T() && f.flame > 0.3);
       setText(statusEls?.piston, piston, 'plain');
       setText(statusEls?.intake, k.intakeLift > 0.05 ? v.open : v.closed, k.intakeLift > 0.05 ? 'mixture' : 'off');
       setText(statusEls?.exhaust, k.exhaustLift > 0.05 ? v.open : v.closed, k.exhaustLift > 0.05 ? 'exhaust' : 'off');
       setText(statusEls?.spark, firing ? v.on : v.off, firing ? 'combustion' : 'off');
+      setText(statusEls?.injection, firing ? v.spraying : v.off, firing ? 'fuel' : 'off');
+      setText(statusEls?.ports, k.portOpen > 0.02 ? v.open : v.closed, k.portOpen > 0.02 ? 'air' : 'off');
 
       if (firingEls) {
         pose.cyls.forEach((kc, n) => {
-          const key = strokeAt(kc.deg).key;
-          setText(firingEls[n + 1], T.strokes[key].name, key);
+          const key = phaseAt(cyl.cycle, kc.deg).key;
+          setText(firingEls[n + 1], S()[key].name, key);
         });
       }
     },

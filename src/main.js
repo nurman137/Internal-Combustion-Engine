@@ -7,11 +7,10 @@ import { createEffects } from './effects.js';
 import { createLabels } from './labels.js';
 import { createPicker } from './picking.js';
 import { createUI } from './ui.js';
-import { STROKES } from './cycle.js';
 import { ENGINES, ENGINE_KEYS } from './engines.js';
 import { TEXT } from './content/id.js';
 
-const DEG_PER_SECOND = 180; // kecepatan 1× = 1 siklus (720°) per 4 detik
+const DEG_PER_SECOND = 180; // kecepatan 1× = setengah putaran crank per detik (mesin 4-tak: 1 siklus per 4 detik)
 const DEFAULT_SPEED = 0.5;
 // Layar sempit atau pendek (HP tegak/mendatar): label dimatikan dulu agar model tidak tertutup
 const MOBILE = window.matchMedia('(max-width: 820px), (max-height: 520px)');
@@ -62,12 +61,13 @@ function setPlaying(on) {
 
 function seek(deg, pause) {
   if (pause) setPlaying(false);
-  state.angle = ((deg % 720) + 720) % 720;
+  const len = cycleLength();
+  state.angle = ((deg % len) + len) % len;
   state.dirty = true;
 }
 
-function focusOffset() {
-  return state.active?.engine.cylinders[state.focus - 1]?.offset ?? 0;
+function cycleLength() {
+  return state.active?.engine.cycle.length ?? 720;
 }
 
 function updateCylinderUI() {
@@ -77,6 +77,7 @@ function updateCylinderUI() {
     offsets: engine.cylinders.map((c) => c.offset),
     focus: state.focus,
     firingOrder: engine.params.firing_order,
+    cycle: engine.cycle,
   });
   state.dirty = true;
 }
@@ -133,6 +134,8 @@ async function activate(key, { initial = false } = {}) {
 
     state.active = entry;
     state.key = key;
+    state.angle %= entry.engine.cycle.length; // siklus 2-tak hanya 360°
+    state.lastAngle = state.angle;
     state.focus = 1;
     for (const k of Object.keys(engineParams)) delete engineParams[k];
     Object.assign(engineParams, entry.engine.params);
@@ -183,11 +186,8 @@ const ui = createUI({
   onEngine: (key) => activate(key),
   onPlayToggle: () => setPlaying(!state.playing),
   onSeek: seek,
-  // Segmen strip ke-j = rentang sudut global j·180°; Power: lompat sedikit setelah TDC agar nyala terlihat
-  onJump: (j) => {
-    const stroke = STROKES[(j - Math.round(focusOffset() / 180) + 4) % 4];
-    seek(j * 180 + (stroke === 'power' ? 4 : 1), false);
-  },
+  // Tombol fase di strip: lompat ke sudut global awal fase (dihitung ui.js)
+  onJump: (deg) => seek(deg, false),
   onSpeed: (x) => { state.speed = x; },
   onToggle: (key, on) => {
     state.toggles[key] = on;
@@ -241,14 +241,15 @@ activate(firstKey, { initial: true });
 start((dt) => {
   if (!state.active) return;
   if (state.playing) {
-    state.angle = (state.angle + DEG_PER_SECOND * state.speed * dt) % 720;
+    state.angle = (state.angle + DEG_PER_SECOND * state.speed * dt) % cycleLength();
     state.dirty = true;
   }
   if (state.dirty) {
     const { engine, effects } = state.active;
     const pose = engine.setAngle(state.angle);
-    // Perubahan sudut sejak frame lalu, dibungkus ke rentang -360..360 (aman saat lewat 720 -> 0)
-    const dDeg = ((state.angle - state.lastAngle + 1080) % 720) - 360;
+    // Perubahan sudut sejak frame lalu, dibungkus ke (−len/2, len/2] (aman saat sudut kembali ke 0)
+    const len = engine.cycle.length;
+    const dDeg = ((state.angle - state.lastAngle + len * 1.5) % len) - len / 2;
     state.lastAngle = state.angle;
     ui.update(pose, effects.update(pose, dDeg));
     state.dirty = false;
