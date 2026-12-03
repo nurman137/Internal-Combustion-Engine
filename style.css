@@ -143,6 +143,27 @@ body {
   pointer-events: none;
 }
 
+/* ---- Layar sedang (tablet, laptop kecil): pemilih mesin di baris sendiri -------- */
+@media (max-width: 1100px) and (min-width: 641px) {
+  .title-block {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .title-block__cell--picker {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    border-left: none !important;
+    border-top: var(--border);
+  }
+  .title-block__cell--picker .engine-picker,
+  .title-block__cell--picker .compare-open {
+    margin-top: 0;
+  }
+}
+
 /* ---- Layar sempit (HP) ------------------------------------------------- */
 @media (max-width: 640px) {
   .title-block {
@@ -187,7 +208,20 @@ body {
   color: var(--bp-paper);
 }
 
+/* Label "Mesin" di atas, tombol mesin + "Bandingkan" sebaris di bawahnya */
+.title-block__cell--picker {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 6px;
+}
+
+.title-block__cell--picker > .label {
+  flex-basis: 100%;
+}
+
 .compare-open {
+  margin-top: 2px;
   border-style: dashed;
   color: var(--bp-line);
   font-size: 0.72rem;
@@ -926,6 +960,9 @@ body {
     align-items: center;
     gap: 10px;
     padding: 4px 8px;
+  }
+  .title-block__cell--picker > .label {
+    flex-basis: auto; /* label sebaris dengan tombol agar hemat tinggi */
   }
   .workspace {
     grid-template-columns: minmax(0, 1fr) 300px;

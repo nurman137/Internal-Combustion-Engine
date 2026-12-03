@@ -113,15 +113,16 @@ kerjakan per tahap kecil, dan kirim screenshot hasil setiap tahap.
 
 
 ```
-blender/        skrip pembuat model + params
-public/models/  engine.glb (hasil skrip)
+blender/        skrip pembuat model (build_engine/build_car_engine/build_ship_engine.py) + params + geom.py
+scripts/        compress-model.mjs (kompresi Draco)
+public/models/  engine.glb, engine_car.glb, engine_ship.glb (hasil skrip, dikompres Draco)
 docs/previews/  render pratinjau dari Blender
 src/            kode web:
                   main.js (alur utama), scene.js (kamera/orbit), engine.js (muat GLB + pose),
                   blueprint.js (gaya garis tepi, baca token CSS), kinematics.js (rumus gerak),
-                  cycle.js (4 langkah), effects.js (warna gas, busi, partikel aliran),
+                  cycle.js (siklus 4-tak/2-tak), effects.js (warna gas, busi/injeksi, partikel aliran),
                   ui.js (kontrol + panel penjelasan), labels.js (label anotasi + garis penunjuk),
-                  picking.js (klik/hover komponen), engines.js (profil mesin motor & mobil),
+                  picking.js (klik/hover komponen), engines.js (profil mesin motor, mobil, kapal),
                   content/id.js (semua teks: langkah, komponen, mesin)
 index.html, style.css, vite.config.js
 ```
@@ -143,3 +144,10 @@ index.html, style.css, vite.config.js
 7. ✅ Finishing: model Draco (1,2 MB -> 160 KB), smooth shading, layar memuat, favicon,
    reduced-motion, layout HP mendatar, uji 7 ukuran layar
 8. ✅ Deploy ke GitHub Pages (dimajukan; otomatis via `.github/workflows/deploy.yml` setiap push ke `main`)
+
+## Pengembangan lanjutan
+9. ✅ Mesin mobil inline-4 (model, animasi 4 silinder, pemilih mesin, tabel firing order)
+10. ✅ Mesin kapal diesel 2-tak (siklus umum 4T/2T, model, animasi, teks komponen)
+11. ✅ Tabel perbandingan tiga mesin, tombol fokus silinder, uji 3 mesin × 7 ukuran layar
+- Belum: diagram firing order bergaris waktu + grafik "denyut tenaga"; semprotan injektor & animasi throttle mobil.
+- Hosting juga lewat zip `dist/` (pemilik mengunggah ke hosting lain; path relatif).
