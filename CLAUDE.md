@@ -80,6 +80,21 @@ kerjakan per tahap kecil, dan kirim screenshot hasil setiap tahap.
 - Jalur partikel: empty `Intake_Flow_i` / `Exhaust_Flow_i` (userData `flow_path`, `flow_radius`).
   Injektor: userData `spray_tip`, `spray_dir` (koordinat Three.js).
 
+## Mesin kapal diesel 2-tak (`public/models/engine_ship.glb`) — sedang dikerjakan
+- `blender/build_ship_engine.py` + `blender/params_ship.py`. 6 silinder segaris, bore 500 × stroke 2.000 mm
+  (2.356 L), CR 18,8 : 1, crosshead, uniflow scavenging, 1 katup buang + camshaft (via pompa hidrolik),
+  2 injektor/silinder, turbocharger, penggerak langsung ke baling-baling. Firing order 1-5-3-4-2-6 (selang 60°).
+- Siklus 2-tak (360°): `Engine.userData.cycle = '2T'`; sudut kejadian dari geometri: katup buang 110–255°,
+  scavenge ports `ports_open`/`ports_close` (±133°/227°, dari posisi crown piston), injeksi `injection_peak` 2°.
+  `port_top_y`/`port_height` dipakai kinematika untuk menghitung bukaan port.
+- `Piston_i` berpivot di **pin crosshead** (`pin_to_crown` = 3.300 mm); `Piston_Rod_i` dan `Crosshead_i` anaknya.
+  `Propeller_Shaft` dan `Propeller` anak `Crankshaft`. `Turbo_Rotor` diputar web: `rotation.z = −θ·turbo_ratio`.
+- Komponen per silinder: `Cylinder_Liner_i` (berlubang port), `Cylinder_Cover_i` (+ rumah katup & aktuator),
+  `Valve_Exhaust_i` (tanpa pegas), `Injector_ia/ib` (userData `spray_tip`/`spray_dir`), `Connecting_Rod_i`,
+  `Combustion_Gas_i`, `Combustion_Gas_Dome_i`. Jalur partikel: `Scavenge_Flow_i`, `Exhaust_Flow_i`.
+- Bersama: `Bedplate`, `Frame_Box` (+ guide crosshead), `Cylinder_Frame`, `Camshaft`, `Hydraulic_System`,
+  `Timing_Chain`, `Scavenge_Air_Receiver`, `Exhaust_Receiver`, `Turbocharger`, `Air_Cooler`, `Human_Scale` (1,75 m).
+
 ## Web: dua mesin
 - `src/engines.js` = profil per mesin (`motor`, `car`): file model, `parts` (kunci TEXT.parts -> nama node),
   `labels` (jangkar), `viewDir` kamera, `housing`, `drive` (timing belt/chain). Tambah mesin baru = tambah profil.
@@ -109,7 +124,7 @@ index.html, style.css, vite.config.js
 - `npm run dev` — server lokal
 - `npm run build` — build ke `dist/`
 - Web online: https://nurman137.github.io/Internal-Combustion-Engine/
-- `npm run model` / `npm run model:car` — buat ulang GLB motor / mobil (Blender + kompresi; butuh `python3` dengan `bpy`)
+- `npm run model` / `model:car` / `model:ship` — buat ulang GLB motor / mobil / kapal (Blender + kompresi; butuh `python3` dengan `bpy`)
 - `python blender/build_engine.py --preview` merender `docs/previews/*.png`; lalu `npm run model:compress`
 
 ## Tahapan MVP

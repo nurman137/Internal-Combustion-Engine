@@ -1,5 +1,5 @@
 // Mengompres model hasil Blender (blender/build/*.raw.glb) menjadi public/models/*.glb dengan Draco.
-// Pakai: node scripts/compress-model.mjs [motor|car]   (tanpa argumen: semua model yang ada) Nama node, hierarki, transform, dan extras (userData) tidak diubah — kode web
+// Pakai: node scripts/compress-model.mjs [motor|car|ship]   (tanpa argumen: semua model yang ada) Nama node, hierarki, transform, dan extras (userData) tidak diubah — kode web
 // bergantung pada semuanya (lihat CLAUDE.md, "Konvensi model 3D").
 
 import { NodeIO } from '@gltf-transform/core';
@@ -11,6 +11,7 @@ import { existsSync, statSync } from 'node:fs';
 const MODELS = {
   motor: ['blender/build/engine.raw.glb', 'public/models/engine.glb'],
   car: ['blender/build/engine_car.raw.glb', 'public/models/engine_car.glb'],
+  ship: ['blender/build/engine_ship.raw.glb', 'public/models/engine_ship.glb'],
 };
 
 const io = new NodeIO()
