@@ -16,7 +16,7 @@ const DEFAULT_SPEED = 0.5;
 const MOBILE = window.matchMedia('(max-width: 820px), (max-height: 520px)');
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
 // Nama mesin di alamat halaman (?mesin=mobil) <-> kunci di engines.js
-const URL_NAMES = { motor: 'motor', car: 'mobil' };
+const URL_NAMES = { motor: 'motor', car: 'mobil', ship: 'kapal' };
 
 const canvas = document.getElementById('scene');
 const statusEl = document.getElementById('status');
@@ -141,7 +141,7 @@ async function activate(key, { initial = false } = {}) {
     Object.assign(engineParams, entry.engine.params);
     scene.add(entry.engine.root);
     entry.engine.root.updateMatrixWorld(true);
-    frame(entry.engine.root, entry.profile.viewDir, !initial);
+    frame(entry.engine.root, entry.profile.viewDir, !initial, entry.profile.frameExclude ?? []);
 
     state.labels = createLabels({
       root: entry.engine.root,

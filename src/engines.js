@@ -4,6 +4,7 @@
 
 const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
 const perCyl = (prefix, n = 4) => range(n).map((i) => `${prefix}_${i}`);
+const perCylAB = (prefix, n) => range(n).flatMap((i) => [`${prefix}_${i}a`, `${prefix}_${i}b`]);
 const perValve = (kind, n = 4) => range(n).flatMap((i) => [`${kind}_${i}a`, `${kind}_${i}b`]);
 
 export const ENGINES = {
@@ -97,6 +98,65 @@ export const ENGINES = {
       { part: 'Cylinder_Block', node: 'Cylinder_Block', at: [0.98, 0.2, 0.1] },
       { part: 'Crankshaft', node: 'Crankshaft', at: [0.5, 0.5, 0.93] },
       { part: 'Flywheel', node: 'Flywheel', at: [0.5, 0.5, 0.5] },
+    ],
+  },
+
+  ship: {
+    model: 'models/engine_ship.glb',
+    sheet: '03',
+    // Kanan-depan-atas (sisi exhaust): turbo, camshaft & pipa hidrolik terlihat; baling-baling di belakang
+    viewDir: [0.68, 0.36, 0.64],
+    // Kamera dibingkai ke badan mesin; poros & baling-baling menjorok jauh ke belakang
+    frameExclude: ['Propeller', 'Propeller_Shaft'],
+    housing: [
+      'Bedplate', 'Frame_Box', 'Cylinder_Frame', ...perCyl('Cylinder_Liner', 6), ...perCyl('Cylinder_Cover', 6),
+      'Scavenge_Air_Receiver', 'Exhaust_Receiver', 'Turbocharger', 'Air_Cooler', 'Hydraulic_System',
+    ],
+    drive: ['Timing_Chain'],
+    driveToggle: 'chain',
+    // Komponen yang fungsinya berbeda dari mesin mobil memakai kunci teks khusus (…_Ship / …_Diesel)
+    parts: {
+      Piston_Ship: perCyl('Piston', 6),
+      Piston_Rod: perCyl('Piston_Rod', 6),
+      Crosshead: perCyl('Crosshead', 6),
+      Connecting_Rod_Ship: perCyl('Connecting_Rod', 6),
+      Crankshaft: ['Crankshaft'],
+      Propeller: ['Propeller', 'Propeller_Shaft'],
+      Camshaft_Ship: ['Camshaft'],
+      Hydraulic_System: ['Hydraulic_System'],
+      Valve_Exhaust_Ship: perCyl('Valve_Exhaust', 6),
+      Injector_Diesel: perCylAB('Injector', 6),
+      Cylinder_Liner: perCyl('Cylinder_Liner', 6),
+      Cylinder_Cover: perCyl('Cylinder_Cover', 6),
+      Timing_Chain_Ship: ['Timing_Chain'],
+      Bedplate: ['Bedplate'],
+      Frame_Box: ['Frame_Box'],
+      Cylinder_Frame: ['Cylinder_Frame'],
+      Scavenge_Air_Receiver: ['Scavenge_Air_Receiver'],
+      Exhaust_Receiver: ['Exhaust_Receiver'],
+      Turbocharger: ['Turbocharger', 'Turbo_Rotor'],
+      Air_Cooler: ['Air_Cooler'],
+      Human_Scale: ['Human_Scale'],
+      Combustion_Chamber_Diesel: [...perCyl('Combustion_Gas', 6), ...perCyl('Combustion_Gas_Dome', 6)],
+    },
+    labels: [
+      { part: 'Turbocharger', node: 'Turbocharger', at: [0.5, 0.75, 0.5] },
+      { part: 'Exhaust_Receiver', node: 'Exhaust_Receiver', at: [0.5, 0.5, 0.75] },
+      { part: 'Valve_Exhaust_Ship', node: 'Valve_Exhaust_1', at: [0.5, 0.8, 0.5] },
+      { part: 'Hydraulic_System', node: 'Hydraulic_System', at: [0.92, 0.75, 0.88] },
+      { part: 'Injector_Diesel', node: 'Injector_2b', at: [0.5, 0.5, 0.5] },
+      { part: 'Cylinder_Cover', node: 'Cylinder_Cover_3', at: [0.5, 0.15, 0.5] },
+      { part: 'Cylinder_Liner', node: 'Cylinder_Liner_4', at: [0.95, 0.25, 0.5] },
+      { part: 'Scavenge_Air_Receiver', node: 'Scavenge_Air_Receiver', at: [0.5, 0.5, 0.75] },
+      { part: 'Camshaft_Ship', node: 'Camshaft', at: [0.5, 0.5, 0.82] },
+      { part: 'Piston_Ship', node: 'Piston_5', at: [0.85, 0.5, 0.85] },
+      { part: 'Piston_Rod', node: 'Piston_Rod_5', at: [0.5, 0.5, 0.5] },
+      { part: 'Crosshead', node: 'Crosshead_5', at: [0.95, 0.5, 0.5] },
+      { part: 'Connecting_Rod_Ship', node: 'Connecting_Rod_6', at: [0.5, 0.5, 0.5] },
+      { part: 'Timing_Chain_Ship', node: 'Timing_Chain', at: [0.25, 0.5, 1] },
+      { part: 'Crankshaft', node: 'Crankshaft', at: [0.5, 0.5, 0.9] },
+      { part: 'Propeller', node: 'Propeller', at: [0.5, 0.92, 0.5] },
+      { part: 'Human_Scale', node: 'Human_Scale', at: [0.5, 0.95, 0.5] },
     ],
   },
 };

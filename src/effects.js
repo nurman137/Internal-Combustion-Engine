@@ -229,7 +229,7 @@ export function createEffects(engine, parts) {
 
   // Mesin banyak silinder: partikel per jalur dikurangi agar tetap ringan
   const perFlow = cylinders.length > 1 ? 60 : 90;
-  const dotSize = 9 * Math.sqrt(scale);
+  const dotSize = 9 * scale; // ukuran partikel sebanding diameter silinder
 
   const fx = cylinders.map((c) => {
     // Titik penyalaan: celah elektroda busi, atau tengah atas ruang bakar (diesel)

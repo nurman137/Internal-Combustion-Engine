@@ -25,6 +25,11 @@ export const TEXT = {
       title: 'Mesin mobil 4 silinder segaris — 1.500 cc, bensin',
       loading: 'Menyiapkan mesin mobil',
     },
+    ship: {
+      button: 'Kapal 6 silinder',
+      title: 'Mesin kapal diesel 2-tak 6 silinder — 2.356 liter',
+      loading: 'Menyiapkan mesin kapal',
+    },
   },
 
   cylinders: {
@@ -32,11 +37,11 @@ export const TEXT = {
     short: (i) => `Silinder ${i}`,
     tableTitle: 'Firing order',
     firingOrder: (fo) => `Urutan menyala: ${fo}`,
-    firingNote: (fo) => `<p>Keempat silinder bekerja bergiliran dengan selang 180° putaran crankshaft, mengikuti
-      <em>firing order</em> ${fo}. Setiap saat selalu ada <strong>satu silinder di langkah usaha</strong>, sehingga
-      dorongan ke crankshaft hampir tidak pernah putus — mesin terasa jauh lebih halus daripada mesin 1 silinder.</p>
-      <p>Urutan 1-3-4-2 (bukan 1-2-3-4) dipilih agar silinder yang menyala berurutan tidak bersebelahan, sehingga beban
-      dan getaran tersebar merata di sepanjang crankshaft.</p>`,
+    firingNote: (fo, n, interval) => `<p>Ke-${n} silinder bekerja bergiliran dengan selang ${interval}° putaran
+      crankshaft, mengikuti <em>firing order</em> ${fo}. Dorongan ke crankshaft datang susul-menyusul sehingga
+      putaran jauh lebih halus daripada mesin 1 silinder.</p>
+      <p>Urutannya dipilih agar silinder yang menyala berurutan tidak bersebelahan, sehingga beban dan getaran
+      tersebar merata di sepanjang crankshaft.</p>`,
     cylinderLabel: (i) => `Pilih silinder ${i}`,
   },
 
@@ -335,6 +340,150 @@ export const TEXT = {
       deeper: () => `Rantai lebih awet daripada sabuk karet (<em>timing belt</em>). Bagian di sampingnya adalah
         <em>chain guide</em> yang menjaga rantai tetap tegang dan tidak bergetar.`,
     },
+    // --- Mesin kapal diesel 2-tak ---------------------------------------------------------
+    Piston_Ship: {
+      name: 'Piston',
+      id: 'Torak',
+      fn: `Menerima dorongan gas pembakaran. Pada mesin kapal, piston tidak langsung tersambung ke connecting rod,
+        melainkan ke <em>piston rod</em> lurus yang turun sampai ke <em>crosshead</em>.`,
+      deeper: (p) => `Diameter ${n0(p.bore)} mm dengan langkah ${n0(p.stroke)} mm — satu silinder berisi
+        ±${n0(p.displacement_cyl_cc / 1000)} liter, kira-kira ${n0(p.displacement_cyl_cc / 98)} kali isi silinder
+        mesin motor 100 cc.`,
+    },
+    Piston_Rod: {
+      name: 'Piston Rod',
+      id: 'Batang piston',
+      fn: `Batang lurus yang menghubungkan piston dengan <em>crosshead</em>. Karena selalu bergerak tegak lurus,
+        ia bisa melewati dinding pemisah (<em>stuffing box</em>) yang memisahkan ruang silinder dari ruang crankshaft.`,
+    },
+    Crosshead: {
+      name: 'Crosshead',
+      id: 'Kepala silang',
+      fn: `Sambungan geser antara piston rod dan connecting rod. Sepatunya meluncur pada rel pemandu (<em>guide</em>),
+        sehingga dorongan menyamping dari connecting rod ditahan rel — bukan oleh piston dan dinding silinder.`,
+      deeper: () => `Dengan crosshead, piston hanya bergerak lurus naik-turun. Akibatnya keausan liner kecil, langkah
+        piston bisa sangat panjang, dan oli ruang crankshaft tidak tercampur kotoran pembakaran.`,
+    },
+    Connecting_Rod_Ship: {
+      name: 'Connecting Rod',
+      id: 'Batang penghubung',
+      fn: `Menghubungkan <em>crosshead</em> dengan crankshaft dan mengubah gerak naik-turun menjadi putaran.`,
+      deeper: (p) => `Panjangnya ${n1(p.conrod_length / 1000)} m — lebih panjang dari tinggi orang dewasa.`,
+    },
+    Propeller: {
+      name: 'Propeller',
+      id: 'Baling-baling',
+      fn: `Tersambung <strong>langsung</strong> ke crankshaft lewat poros (<em>propeller shaft</em>), tanpa gearbox.
+        Mesin berputar pelan dan baling-baling besar ikut berputar dengan kecepatan yang sama.`,
+      deeper: (p) => `Putaran mesin hanya ±${n0(p.rpm_nominal)} rpm (mesin mobil ±6.000 rpm).
+        Diameter baling-baling ±${n1((2 * p.propeller_radius) / 1000)} m. Putaran rendah membuat
+        baling-baling besar bekerja efisien. Untuk mundur, mesin dihentikan lalu dijalankan berputar ke arah sebaliknya.`,
+    },
+    Camshaft_Ship: {
+      name: 'Camshaft',
+      id: 'Poros nok',
+      fn: `Berputar satu kali setiap putaran crankshaft (siklus 2-tak) dan menekan pompa hidrolik untuk membuka
+        katup buang tiap silinder pada waktunya.`,
+      deeper: () => `Mesin kapal modern banyak yang tidak memakai camshaft lagi: katup dan injeksi diatur komputer
+        lewat sistem hidrolik elektronik, sehingga waktunya bisa diubah sesuai beban.`,
+    },
+    Hydraulic_System: {
+      name: 'Exhaust Valve Actuator',
+      id: 'Pompa & pipa hidrolik katup buang',
+      fn: `Setiap lobe camshaft menekan pompa oli; tekanan oli dialirkan lewat pipa ke aktuator di atas
+        cylinder cover yang mendorong katup buang membuka. Katup ditutup kembali oleh pegas udara.`,
+    },
+    Valve_Exhaust_Ship: {
+      name: 'Exhaust Valve',
+      id: 'Katup buang',
+      fn: `Satu katup besar di tengah cylinder cover. Membuka sebelum piston mencapai bawah agar gas buang keluar,
+        lalu tetap terbuka selama udara bilas mendorong sisa gas ke atas.`,
+      deeper: (p) => `Membuka ±${n0(p.exhaust_open_start)}° dan menutup ±${n0(p.exhaust_open_end)}° setelah TDC.
+        Mesin ini tidak punya katup masuk — udara masuk lewat <em>scavenge ports</em>.`,
+    },
+    Injector_Diesel: {
+      name: 'Fuel Injector',
+      id: 'Injektor solar',
+      fn: `Menyemprotkan solar bertekanan sangat tinggi langsung ke ruang bakar tepat di sekitar TDC. Setiap silinder
+        punya dua injektor agar semprotan merata.`,
+      deeper: () => `Tekanan injeksi mencapai ratusan bar sehingga solar pecah menjadi kabut sangat halus dan langsung
+        terbakar oleh udara panas hasil kompresi — tanpa busi. Mesin kapal besar sering memakai bahan bakar berat
+        (<em>heavy fuel oil</em>) yang dipanaskan dulu agar encer.`,
+    },
+    Cylinder_Liner: {
+      name: 'Cylinder Liner',
+      id: 'Selongsong silinder',
+      fn: `Tabung tempat piston bergerak. Di bagian bawahnya ada deretan lubang miring (<em>scavenge ports</em>)
+        tempat udara bilas masuk saat piston turun melewatinya.`,
+      deeper: (p) => `Port terbuka sekitar ${n0(p.ports_open)}° dan tertutup ${n0(p.ports_close)}° setelah TDC —
+        dibuka-tutup oleh piston itu sendiri, tanpa katup.`,
+    },
+    Cylinder_Cover: {
+      name: 'Cylinder Cover',
+      id: 'Tutup silinder',
+      fn: `Penutup atas silinder yang menahan tekanan pembakaran. Di dalamnya ada dudukan katup buang, dua injektor,
+        dan katup udara start (<em>starting air valve</em>) untuk memutar mesin saat dihidupkan.`,
+    },
+    Timing_Chain_Ship: {
+      name: 'Timing Chain',
+      id: 'Rantai timing',
+      fn: `Menghubungkan crankshaft dengan camshaft. Kedua sprocket sama besar, jadi camshaft berputar sama cepat
+        dengan crankshaft — sesuai siklus 2-tak yang selesai dalam satu putaran.`,
+    },
+    Bedplate: {
+      name: 'Bedplate',
+      id: 'Pelat dasar',
+      fn: `Fondasi mesin yang dibaut ke lambung kapal. Menopang crankshaft lewat bantalan utama dan menampung
+        <em>thrust bearing</em> yang meneruskan dorongan baling-baling ke badan kapal.`,
+    },
+    Frame_Box: {
+      name: 'Frame Box',
+      id: 'Rangka',
+      fn: `Rangka di atas bedplate yang memuat rel pemandu (<em>guide</em>) crosshead dan menyangga bagian silinder.`,
+    },
+    Cylinder_Frame: {
+      name: 'Cylinder Frame',
+      id: 'Rangka silinder & ruang udara bilas',
+      fn: `Rumah keenam liner. Ruang di dalamnya terisi udara bilas bertekanan yang siap masuk ke scavenge ports.
+        Dinding bawahnya memisahkan ruang ini dari ruang crankshaft.`,
+    },
+    Scavenge_Air_Receiver: {
+      name: 'Scavenge Air Receiver',
+      id: 'Tabung udara bilas',
+      fn: `Tabung besar penampung udara bertekanan dari turbocharger (setelah didinginkan) yang dibagikan ke semua
+        silinder.`,
+    },
+    Exhaust_Receiver: {
+      name: 'Exhaust Receiver',
+      id: 'Tabung gas buang',
+      fn: `Mengumpulkan gas buang dari keenam katup buang lalu mengalirkannya ke turbin turbocharger.`,
+    },
+    Turbocharger: {
+      name: 'Turbocharger',
+      id: 'Turbocharger',
+      fn: `Gas buang memutar turbin; turbin memutar kompresor di poros yang sama untuk meniupkan udara bertekanan ke
+        mesin. Rotornya berputar ribuan rpm — jauh lebih cepat dari crankshaft.`,
+      deeper: () => `Energi gas buang yang biasanya terbuang dipakai lagi untuk memadatkan udara. Lebih banyak udara
+        berarti lebih banyak solar bisa dibakar per putaran — tenaga naik tanpa memperbesar mesin.`,
+    },
+    Air_Cooler: {
+      name: 'Air Cooler',
+      id: 'Pendingin udara',
+      fn: `Mendinginkan udara yang panas setelah dipadatkan kompresor. Udara dingin lebih padat, sehingga lebih
+        banyak oksigen masuk ke silinder.`,
+    },
+    Human_Scale: {
+      name: 'Skala: manusia 1,75 m',
+      id: 'Pembanding ukuran',
+      fn: `Siluet orang dewasa setinggi 1,75 m. Mesin kapal ini setinggi rumah tiga lantai.`,
+    },
+    Combustion_Chamber_Diesel: {
+      name: 'Combustion Chamber',
+      id: 'Ruang bakar',
+      fn: `Ruang di atas piston. Warnanya menunjukkan isinya: biru pucat = udara bersih, kuning = semprotan solar,
+        oranye = <em>combustion</em>, abu-abu = <em>exhaust gas</em>.`,
+    },
+
     Combustion_Chamber: {
       name: 'Combustion Chamber',
       id: 'Ruang bakar',

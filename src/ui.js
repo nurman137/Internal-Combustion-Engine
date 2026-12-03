@@ -164,7 +164,7 @@ export function createUI({
     const rows = is2T() ? ['piston', 'ports', 'exhaust', 'injection'] : ['piston', 'intake', 'exhaust', 'spark'];
     const multi = cyl.count > 1;
     const eyebrow = multi ? `${T.cylinders.short(cyl.focus)} · ${T.panel.stepOf(index)}` : T.panel.stepOf(index);
-    const deeper = [s.deeper?.(params), multi ? T.cylinders.firingNote(cyl.firingOrder) : '']
+    const deeper = [s.deeper?.(params), multi ? T.cylinders.firingNote(cyl.firingOrder, cyl.count, cyl.cycle.length / cyl.count) : '']
       .filter(Boolean).join('');
     panel.dataset.stroke = key;
     panel.innerHTML = `

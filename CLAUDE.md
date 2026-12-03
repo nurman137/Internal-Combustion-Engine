@@ -80,7 +80,7 @@ kerjakan per tahap kecil, dan kirim screenshot hasil setiap tahap.
 - Jalur partikel: empty `Intake_Flow_i` / `Exhaust_Flow_i` (userData `flow_path`, `flow_radius`).
   Injektor: userData `spray_tip`, `spray_dir` (koordinat Three.js).
 
-## Mesin kapal diesel 2-tak (`public/models/engine_ship.glb`) — sedang dikerjakan
+## Mesin kapal diesel 2-tak (`public/models/engine_ship.glb`)
 - `blender/build_ship_engine.py` + `blender/params_ship.py`. 6 silinder segaris, bore 500 × stroke 2.000 mm
   (2.356 L), CR 18,8 : 1, crosshead, uniflow scavenging, 1 katup buang + camshaft (via pompa hidrolik),
   2 injektor/silinder, turbocharger, penggerak langsung ke baling-baling. Firing order 1-5-3-4-2-6 (selang 60°).
@@ -95,14 +95,18 @@ kerjakan per tahap kecil, dan kirim screenshot hasil setiap tahap.
 - Bersama: `Bedplate`, `Frame_Box` (+ guide crosshead), `Cylinder_Frame`, `Camshaft`, `Hydraulic_System`,
   `Timing_Chain`, `Scavenge_Air_Receiver`, `Exhaust_Receiver`, `Turbocharger`, `Air_Cooler`, `Human_Scale` (1,75 m).
 
-## Web: dua mesin
-- `src/engines.js` = profil per mesin (`motor`, `car`): file model, `parts` (kunci TEXT.parts -> nama node),
-  `labels` (jangkar), `viewDir` kamera, `housing`, `drive` (timing belt/chain). Tambah mesin baru = tambah profil.
+## Web: tiga mesin
+- `src/engines.js` = profil per mesin (`motor`, `car`, `ship`): file model, `parts` (kunci TEXT.parts -> nama node),
+  `labels` (jangkar), `viewDir` kamera, `frameExclude` (node yang tidak ikut dibingkai kamera), `housing`,
+  `drive` (timing belt/chain). Tambah mesin baru = tambah profil. Komponen yang fungsinya beda antar-mesin
+  memakai kunci teks sendiri (`Connecting_Rod_Ship`, `Injector_Diesel`, ...).
+- `src/cycle.js` = definisi siklus (4-tak 720° / 2-tak 360°): fase, penyalaan (busi/injeksi), `camRatio`.
+  Kinematika, efek, dan UI membaca siklus dari sini — jangan menulis 720/180 langsung di kode.
 - `engine.js` mengenali silinder dari nama node (tanpa akhiran = 1 silinder; `_1.._n`) dan
   `setAngle(θ)` -> `{ deg, theta, cyls: [kinematika tiap silinder pada sudut lokal] }`.
 - `effects.js`: gas/busi/nyala/partikel per silinder; satu PointLight pindah ke silinder yang menyala.
-- UI: pemilih mesin di kotak judul (`?mesin=motor|mobil` di URL), tabel firing order + silinder fokus
-  (klik baris). Strip I-C-P-E tetap sejajar slider global; urutan langkahnya diputar sesuai offset silinder fokus.
+- UI: pemilih mesin di kotak judul (`?mesin=motor|mobil|kapal` di URL), tabel firing order + silinder fokus
+  (klik baris). Strip fase sejajar slider global; segmen digeser sesuai offset silinder fokus (dipecah di 0°).
 - Mesin yang sudah dimuat disimpan (cache) -> berpindah kembali instan.
 
 

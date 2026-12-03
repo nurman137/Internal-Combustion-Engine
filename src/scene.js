@@ -57,8 +57,16 @@ export function createScene(canvas) {
    * Bingkai kamera untuk sebuah objek: titik tengah bounding box, dilihat dari arah `dir`,
    * dengan jarak yang memuat seluruh objek. `animate` = terbang halus, selain itu langsung.
    */
-  function frame(object, dir, animate = false) {
-    const box = new THREE.Box3().setFromObject(object);
+  function frame(object, dir, animate = false, exclude = []) {
+    // Bounding box tanpa node yang dikecualikan (mis. poros & baling-baling yang menjorok jauh)
+    const box = new THREE.Box3();
+    object.updateMatrixWorld(true);
+    const b = new THREE.Box3();
+    object.traverse((o) => {
+      if (!o.isMesh || exclude.includes(o.name)) return;
+      o.geometry.computeBoundingBox();
+      box.union(b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); // per mesh, tanpa anak-anaknya
+    });
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     const vfov = THREE.MathUtils.degToRad(camera.fov);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);

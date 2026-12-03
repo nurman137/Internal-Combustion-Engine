@@ -11,7 +11,8 @@ import { createCycle } from './cycle.js';
 // Model dikompres Draco (scripts/compress-model.mjs); dekoder ikut dikemas Vite dari paket three
 const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG));
 
-const VALVE_RE = /^Valve_(Intake|Exhaust)(?:_(\d+)[ab])?$/;
+// Valve_Exhaust (motor), Valve_Intake_1a (mobil, katup kembar), Valve_Exhaust_3 (kapal, satu katup buang)
+const VALVE_RE = /^Valve_(Intake|Exhaust)(?:_(\d+)[ab]?)?$/;
 
 function need(root, name) {
   const o = root.getObjectByName(name);
@@ -76,7 +77,7 @@ export async function loadEngine(modelPath, onProgress) {
     cyl.valves.push({
       kind: m[1].toLowerCase(),
       valve: o,
-      spring: need(root, o.name.replace('Valve_', 'Valve_Spring_')),
+      spring: root.getObjectByName(o.name.replace('Valve_', 'Valve_Spring_')), // opsional (kapal: pegas udara di aktuator)
       rest: o.position.clone(),
       axis: up.clone().applyQuaternion(o.quaternion),
     });
@@ -100,8 +101,10 @@ export async function loadEngine(modelPath, onProgress) {
       for (const v of c.valves) {
         const lift = v.kind === 'intake' ? k.intakeLift : k.exhaustLift;
         v.valve.position.copy(v.rest).addScaledVector(v.axis, -lift);
-        const L = v.spring.userData.rest_length;
-        v.spring.scale.y = (L - lift) / L;
+        if (v.spring) {
+          const L = v.spring.userData.rest_length;
+          v.spring.scale.y = (L - lift) / L;
+        }
       }
       c.gas.scale.y = Math.max(0.01, params.deck_z - k.crownY);
       return k;
