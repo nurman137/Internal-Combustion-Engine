@@ -49,8 +49,21 @@ export function createScene(canvas) {
   // Posisi kamera awal, dipakai tombol "Reset kamera" (transisi halus)
   const home = { pos: camera.position.clone(), target: controls.target.clone() };
   let fly = null;
+  function flyTo(pos, target) {
+    fly = { t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone(),
+      toPos: pos.clone(), toTarget: target.clone() };
+  }
   function resetView() {
-    fly = { t: 0, fromPos: camera.position.clone(), fromTarget: controls.target.clone() };
+    flyTo(home.pos, home.target);
+  }
+
+  /**
+   * Terbang mendekat ke sebuah titik (mis. ruang bakar silinder), dilihat dari arah `dir`
+   * dengan jarak `dist` — dipakai tombol "Fokus silinder".
+   */
+  function focusOn(point, dir, dist) {
+    const target = point.clone();
+    flyTo(target.clone().addScaledVector(new THREE.Vector3(...dir).normalize(), dist), target);
   }
 
   /**
@@ -73,7 +86,7 @@ export function createScene(canvas) {
     const dist = (sphere.radius * 1.05) / Math.sin(Math.min(vfov, hfov) / 2);
     home.target.copy(sphere.center);
     home.pos.copy(sphere.center).addScaledVector(new THREE.Vector3(...dir).normalize(), dist);
-    controls.minDistance = sphere.radius * 0.8;
+    controls.minDistance = sphere.radius * 0.12; // cukup dekat untuk melihat satu silinder
     controls.maxDistance = dist * 2.5;
     camera.far = dist * 6;
     camera.near = Math.max(1, sphere.radius / 100);
@@ -91,8 +104,8 @@ export function createScene(canvas) {
     if (!fly) return;
     fly.t = Math.min(1, fly.t + dt / 0.7);
     const e = 1 - (1 - fly.t) ** 3;
-    camera.position.lerpVectors(fly.fromPos, home.pos, e);
-    controls.target.lerpVectors(fly.fromTarget, home.target, e);
+    camera.position.lerpVectors(fly.fromPos, fly.toPos, e);
+    controls.target.lerpVectors(fly.fromTarget, fly.toTarget, e);
     if (fly.t >= 1) fly = null;
   }
   controls.addEventListener('start', () => { fly = null; });
@@ -108,5 +121,5 @@ export function createScene(canvas) {
     });
   }
 
-  return { renderer, scene, camera, controls, start, resetView, frame };
+  return { renderer, scene, camera, controls, start, resetView, frame, focusOn };
 }

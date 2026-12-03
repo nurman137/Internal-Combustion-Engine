@@ -23,7 +23,7 @@ const statusEl = document.getElementById('status');
 const loaderEl = document.getElementById('loader');
 const loaderFill = document.getElementById('loader-fill');
 const loaderPct = document.getElementById('loader-pct');
-const { scene, camera, controls, start, resetView, frame } = createScene(canvas);
+const { scene, camera, controls, start, resetView, frame, focusOn } = createScene(canvas);
 
 const state = {
   angle: 0, lastAngle: 0, playing: true, speed: DEFAULT_SPEED, dirty: true,
@@ -195,6 +195,16 @@ const ui = createUI({
   },
   onReset: resetView,
   onSelect: select,
+  // Kamera terbang ke ruang bakar silinder yang sedang dijelaskan (jarak sebanding ukuran silinder)
+  onFocusCamera: () => {
+    if (!state.active) return;
+    const { engine, profile } = state.active;
+    const P = engine.params;
+    const gas = engine.cylinders[state.focus - 1].gas;
+    const point = gas.position.clone();
+    point.y = P.deck_z - 0.35 * P.stroke;
+    focusOn(point, profile.viewDir, Math.max(P.bore * 5, P.stroke * 1.6));
+  },
   onFocus: (i) => {
     state.focus = i;
     updateCylinderUI();

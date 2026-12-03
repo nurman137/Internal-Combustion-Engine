@@ -32,6 +32,43 @@ export const TEXT = {
     },
   },
 
+  // Tabel perbandingan ketiga mesin. Angka tenaga, putaran & efisiensi = perkiraan umum kelas mesinnya.
+  compare: {
+    open: 'Bandingkan',
+    close: 'Tutup',
+    title: 'Perbandingan tiga mesin',
+    intro: `<p>Ketiga mesin bekerja dengan prinsip yang sama — membakar bahan bakar di dalam silinder untuk mendorong
+      piston — tetapi ukuran, siklus, dan cara menyalakannya sangat berbeda.</p>`,
+    rows: [
+      { label: 'Dipakai di', motor: 'Sepeda motor kecil', car: 'Mobil keluarga', ship: 'Kapal kargo / tanker' },
+      { label: 'Konfigurasi', motor: '1 silinder', car: '4 silinder segaris', ship: '6 silinder segaris, <em>crosshead</em>' },
+      { label: 'Siklus', motor: '4-tak (2 putaran)', car: '4-tak (2 putaran)', ship: '2-tak (1 putaran)' },
+      { label: 'Bahan bakar', motor: 'Bensin', car: 'Bensin', ship: 'Solar / <em>heavy fuel oil</em>' },
+      { label: 'Penyalaan', motor: 'Busi', car: 'Busi (<em>coil-on-plug</em>)', ship: 'Kompresi (diesel), tanpa busi' },
+      { label: 'Kapasitas', motor: '98 cc', car: '1.497 cc', ship: '2.356 liter' },
+      { label: 'Bore × stroke', motor: '50 × 50 mm', car: '75 × 84,7 mm', ship: '500 × 2.000 mm' },
+      { label: '<em>Compression ratio</em>', motor: '9,3 : 1', car: '10,5 : 1', ship: '18,8 : 1' },
+      { label: 'Putaran kerja', motor: '±8.000 rpm', car: '±6.000 rpm', ship: '±105 rpm' },
+      { label: 'Tenaga', motor: '±6 kW (8 hp)', car: '±80 kW (107 hp)', ship: '±9.000 kW (12.000 hp)' },
+      { label: 'Langkah usaha per putaran crankshaft', motor: '½', car: '2', ship: '6' },
+      { label: 'Efisiensi termal (perkiraan)', motor: '±25 %', car: '±35 %', ship: '±50 %' },
+      { label: 'Tinggi mesin', motor: '±0,3 m', car: '±0,6 m', ship: '±10 m' },
+    ],
+    lessons: `<h3>Yang bisa dipelajari dari tabel ini</h3>
+      <ul>
+        <li><strong>Lebih banyak silinder = putaran lebih halus.</strong> Mesin motor hanya mendapat dorongan setengah
+          kali tiap putaran; mesin kapal enam kali.</li>
+        <li><strong>Mesin 2-tak bekerja dua kali lebih sering</strong> daripada 4-tak dengan ukuran yang sama, karena
+          setiap putaran adalah langkah usaha.</li>
+        <li><strong>Diesel memakai <em>compression ratio</em> tinggi</strong> karena yang dimampatkan hanya udara —
+          inilah salah satu alasan mesin diesel lebih hemat.</li>
+        <li><strong>Besar dan pelan itu efisien.</strong> Mesin kapal mengubah sekitar separuh energi solar menjadi kerja,
+          dua kali lipat mesin motor kecil.</li>
+      </ul>`,
+    note: 'Ketiga model di web ini fiktif (tidak meniru merek tertentu). Angka putaran, tenaga, dan efisiensi adalah perkiraan umum untuk kelas mesinnya.',
+    active: 'sedang ditampilkan',
+  },
+
   cylinders: {
     focusLabel: 'Silinder yang dijelaskan',
     short: (i) => `Silinder ${i}`,
@@ -63,6 +100,7 @@ export const TEXT = {
     chain: 'Timing chain',
     housing: 'Blok mesin',
     resetView: 'Reset kamera',
+    focus: 'Fokus silinder',
     jumpTo: (name) => `Lompat ke langkah ${name}`,
   },
 

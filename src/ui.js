@@ -11,7 +11,7 @@ const T = TEXT;
 
 export function createUI({
   params, engineKeys, initialSpeed,
-  onEngine, onPlayToggle, onSeek, onJump, onSpeed, onToggle, onReset, onSelect, onFocus,
+  onEngine, onPlayToggle, onSeek, onJump, onSpeed, onToggle, onReset, onSelect, onFocus, onFocusCamera,
 }) {
   const playBtn = $('play');
   const angleInput = $('angle');
@@ -110,6 +110,35 @@ export function createUI({
   }
   $('reset-view').textContent = T.controls.resetView;
   $('reset-view').addEventListener('click', onReset);
+  $('focus-cyl').textContent = T.controls.focus;
+  $('focus-cyl').addEventListener('click', onFocusCamera);
+
+  // --- Tabel perbandingan mesin (dialog) -------------------------------------------
+  const compare = $('compare');
+  const C = T.compare;
+  $('compare-open').textContent = C.open;
+  $('compare-close').textContent = C.close;
+  $('compare-title').textContent = C.title;
+  let activeKey = null;
+  function renderCompare() {
+    const head = engineKeys.map((k) => `<th scope="col" class="${k === activeKey ? 'is-active' : ''}">
+      ${T.engines[k].button}${k === activeKey ? `<small>${C.active}</small>` : ''}</th>`).join('');
+    const rows = C.rows.map((r) => `<tr><th scope="row">${r.label}</th>${engineKeys
+      .map((k) => `<td class="${k === activeKey ? 'is-active' : ''}">${r[k]}</td>`).join('')}</tr>`).join('');
+    $('compare-body').innerHTML = `${C.intro}
+      <div class="compare__scroll"><table><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="compare__lessons">${C.lessons}</div>
+      <p class="compare__note">${C.note}</p>`;
+  }
+  $('compare-open').addEventListener('click', () => {
+    renderCompare();
+    compare.showModal();
+  });
+  $('compare-close').addEventListener('click', () => compare.close());
+  // Klik di luar kotak dialog = tutup
+  compare.addEventListener('click', (e) => {
+    if (e.target === compare) compare.close();
+  });
 
   // --- Panel penjelasan ------------------------------------------------------------
   let shownStroke = null;
@@ -215,6 +244,7 @@ export function createUI({
     /** Mesin aktif: judul gambar, nomor lembar, tombol pemilih, label tombol penggerak camshaft. */
     setEngine(key, { sheet, sheets, driveToggle }) {
       for (const { key: k, b } of engineBtns) b.setAttribute('aria-pressed', String(k === key));
+      activeKey = key;
       $('drawing-title').textContent = T.engines[key].title;
       $('sheet').textContent = `${sheet} / ${sheets}`;
       toggles.drive.textContent = T.controls[driveToggle];

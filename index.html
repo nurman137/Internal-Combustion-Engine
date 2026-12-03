@@ -28,6 +28,7 @@
         <div class="title-block__cell title-block__cell--picker">
           <span class="label" id="engine-label"></span>
           <div class="engine-picker" id="engine-picker" role="group"></div>
+          <button type="button" class="chip compare-open" id="compare-open"></button>
         </div>
         <div class="title-block__cell">
           <span class="label">Judul gambar</span>
@@ -48,6 +49,7 @@
             <button type="button" class="chip" id="toggle-labels" aria-pressed="true"></button>
             <button type="button" class="chip" id="toggle-belt" aria-pressed="true"></button>
             <button type="button" class="chip" id="toggle-housing" aria-pressed="true"></button>
+            <button type="button" class="chip" id="focus-cyl"></button>
             <button type="button" class="chip" id="reset-view"></button>
           </div>
           <div class="viewport__note" id="status" role="status"></div>
@@ -80,6 +82,15 @@
         <output class="controls__readout" id="angle-value">000°</output>
         <div class="speed" id="speed" role="group"></div>
       </footer>
+
+      <!-- Tabel perbandingan mesin (isi dibuat ui.js dari content/id.js) -->
+      <dialog class="compare" id="compare" aria-labelledby="compare-title">
+        <div class="compare__head">
+          <h2 id="compare-title"></h2>
+          <button type="button" class="chip" id="compare-close"></button>
+        </div>
+        <div class="compare__body" id="compare-body"></div>
+      </dialog>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>

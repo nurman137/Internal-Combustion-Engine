@@ -108,6 +108,8 @@ kerjakan per tahap kecil, dan kirim screenshot hasil setiap tahap.
 - UI: pemilih mesin di kotak judul (`?mesin=motor|mobil|kapal` di URL), tabel firing order + silinder fokus
   (klik baris). Strip fase sejajar slider global; segmen digeser sesuai offset silinder fokus (dipecah di 0°).
 - Mesin yang sudah dimuat disimpan (cache) -> berpindah kembali instan.
+- Tombol "Bandingkan" (dialog `<dialog id="compare">`, isi dari `TEXT.compare`) dan "Fokus silinder"
+  (kamera terbang ke ruang bakar silinder fokus; `focusOn()` di scene.js).
 
 
 ```
